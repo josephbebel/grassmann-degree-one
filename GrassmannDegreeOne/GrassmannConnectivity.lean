@@ -56,6 +56,12 @@ def fixedPointGraph {k : ℕ} (p : Point 𝔽 V) :
     SimpleGraph (fixedPointSet 𝔽 V (k := k) p) :=
   (graph 𝔽 V k).induce (fixedPointSet 𝔽 V p)
 
+/-- Forget that a vertex contains the fixed point. -/
+def fixedPointHom {k : ℕ} (p : Point 𝔽 V) :
+    fixedPointGraph 𝔽 V (k := k) p →g graph 𝔽 V k where
+  toFun W := W.1
+  map_rel' := fun h => h
+
 /-- Vertices on which a projective covector does not vanish.  The existential
 point formulation is tailored to the connectivity proof. -/
 def nonvanishingSet {k : ℕ} (r : Covector 𝔽 V) :
@@ -93,10 +99,73 @@ def HasPairPointExtension (k : ℕ) : Prop :=
   ∀ p p' : Point 𝔽 V, ∃ W : Grassmannian 𝔽 V k,
     memSubspace 𝔽 V p W.1 ∧ memSubspace 𝔽 V p' W.1
 
+/-- Every small subspace can be enlarged to any intermediate prescribed
+dimension.  This is the linear-algebra extension principle from which the
+pair-point hub used in the connectivity proof follows. -/
+def HasSubspaceExtension : Prop :=
+  ∀ (N : Submodule 𝔽 V) (k : ℕ),
+    Module.finrank 𝔽 N ≤ k → k ≤ Module.finrank 𝔽 V →
+      ∃ W : Submodule 𝔽 V, N ≤ W ∧ Module.finrank 𝔽 W = k
+
+/-- Extending arbitrary subspaces to a prescribed dimension supplies the hub
+containing any two projective points. -/
+theorem hasPairPointExtension_of_hasSubspaceExtension
+    (hext : HasSubspaceExtension 𝔽 V) {k : ℕ} (h2k : 2 ≤ k)
+    (hkV : k ≤ Module.finrank 𝔽 V) : HasPairPointExtension 𝔽 V k := by
+  intro p p'
+  let N := p.submodule ⊔ p'.submodule
+  have hN : Module.finrank 𝔽 N ≤ k := by
+    calc
+      Module.finrank 𝔽 N ≤
+          Module.finrank 𝔽 p.submodule + Module.finrank 𝔽 p'.submodule :=
+        Submodule.finrank_add_le_finrank_add_finrank _ _
+      _ = 2 := by rw [p.finrank_submodule, p'.finrank_submodule]
+      _ ≤ k := h2k
+  obtain ⟨W, hNW, hW⟩ := hext N k hN hkV
+  refine ⟨⟨W, hW⟩, ?_, ?_⟩
+  · exact (show p.submodule ≤ N from le_sup_left).trans hNW
+  · exact (show p'.submodule ≤ N from le_sup_right).trans hNW
+
 /-- Connectivity of all fixed-point induced Grassmann graphs.  This is the
 quotient-space form of ordinary Grassmann-graph connectivity. -/
 def FixedPointGraphsPreconnected (k : ℕ) : Prop :=
   ∀ p : Point 𝔽 V, (fixedPointGraph 𝔽 V (k := k) p).Preconnected
+
+/-- Every vertex contains a projective point.  This holds as soon as `k > 0`;
+it is separated out because its proof uses the projectivization constructor. -/
+def EverySubspaceHasPoint (k : ℕ) : Prop :=
+  ∀ W : Grassmannian 𝔽 V k,
+    ∃ p : Point 𝔽 V, memSubspace 𝔽 V p W.1
+
+theorem everySubspaceHasPoint_of_pos {k : ℕ} (hk : 0 < k) :
+    EverySubspaceHasPoint 𝔽 V k := by
+  intro W
+  letI : Nontrivial W.1 := Module.nontrivial_of_finrank_pos (W.2 ▸ hk)
+  obtain ⟨w, hw⟩ := exists_ne (0 : W.1)
+  refine ⟨Projectivization.mk 𝔽 (w : V) (Subtype.coe_injective.ne hw), ?_⟩
+  rw [memSubspace, Projectivization.submodule_mk,
+    Submodule.span_singleton_le_iff_mem]
+  exact w.2
+
+/-- Fixed-point connectivity plus pair-point extension connects the entire
+Grassmann graph.  In the eventual induction on `k`, fixed-point connectivity is
+obtained from the `(k-1)`-Grassmann graph of the quotient by the fixed point. -/
+theorem graph_preconnected_of_fixedPoint
+    {k : ℕ} (hpoint : EverySubspaceHasPoint 𝔽 V k)
+    (hfixed : FixedPointGraphsPreconnected 𝔽 V k)
+    (hext : HasPairPointExtension 𝔽 V k) :
+    (graph 𝔽 V k).Preconnected := by
+  intro A B
+  obtain ⟨p, hpA⟩ := hpoint A
+  obtain ⟨p', hpB⟩ := hpoint B
+  obtain ⟨W, hpW, hp'W⟩ := hext p p'
+  let Ap : fixedPointSet 𝔽 V (k := k) p := ⟨A, hpA⟩
+  let Wp : fixedPointSet 𝔽 V (k := k) p := ⟨W, hpW⟩
+  let Bp : fixedPointSet 𝔽 V (k := k) p' := ⟨B, hpB⟩
+  let Wp' : fixedPointSet 𝔽 V (k := k) p' := ⟨W, hp'W⟩
+  have hAW := (hfixed p Ap Wp).map (fixedPointHom 𝔽 V p)
+  have hBW := (hfixed p' Bp Wp').map (fixedPointHom 𝔽 V p')
+  exact hAW.trans hBW.symm
 
 /-- If all fixed-point pieces are connected and any two points extend to a
 `k`-subspace, then the subspaces on which a covector is nonzero form a

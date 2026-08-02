@@ -2,6 +2,9 @@ import Mathlib.Data.ZMod.Basic
 import Mathlib.Data.Rat.Defs
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.Tactic.Abel
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.PushNeg
 import Mathlib.Tactic.Ring
 
 /-!
@@ -101,13 +104,192 @@ private theorem invariantValue_isBoolean :
       invariantValue a b d = 0 ∨ invariantValue a b d = 1 := by
   native_decide
 
+private theorem two_squares_eq_zero :
+    ∀ a b : F3, a ^ 2 + b ^ 2 = 0 → a = 0 ∧ b = 0 := by
+  native_decide
+
+/-- The possible supports of an isotropic vector.  This is an `81`-row table
+over four field elements, independent of the ambient vector enumeration. -/
+private theorem isotropic_support :
+    ∀ x y z w : F3, x ^ 2 + y ^ 2 + z ^ 2 - w ^ 2 = 0 →
+      (w = 0 ∧ ((x = 0 ∧ y = 0 ∧ z = 0) ∨ (x ≠ 0 ∧ y ≠ 0 ∧ z ≠ 0))) ∨
+      (w ≠ 0 ∧ ((x ≠ 0 ∧ y = 0 ∧ z = 0) ∨
+        (x = 0 ∧ y ≠ 0 ∧ z = 0) ∨ (x = 0 ∧ y = 0 ∧ z ≠ 0))) := by
+  native_decide
+
+/-- The tangent plane at an isotropic point at infinity meets the quadric only
+in that point. -/
+private theorem tangent_at_infinity {sx sy sz x y z w : F3}
+    (hsx : sx ^ 2 = 1) (hsy : sy ^ 2 = 1) (hsz : sz ^ 2 = 1)
+    (hpolar : sx * x + sy * y + sz * z = 0)
+    (hisotropic : x ^ 2 + y ^ 2 + z ^ 2 - w ^ 2 = 0) :
+    ∃ a, x = a * sx ∧ y = a * sy ∧ z = a * sz ∧ w = 0 := by
+  let X := sx * x
+  let Y := sy * y
+  let Z := sz * z
+  have hsum : X + Y + Z = 0 := hpolar
+  have hquad : X ^ 2 + Y ^ 2 + Z ^ 2 - w ^ 2 = 0 := by
+    dsimp [X, Y, Z]
+    calc
+      (sx * x) ^ 2 + (sy * y) ^ 2 + (sz * z) ^ 2 - w ^ 2 =
+          sx ^ 2 * x ^ 2 + sy ^ 2 * y ^ 2 + sz ^ 2 * z ^ 2 - w ^ 2 := by ring
+      _ = x ^ 2 + y ^ 2 + z ^ 2 - w ^ 2 := by rw [hsx, hsy, hsz]; ring
+      _ = 0 := hisotropic
+  have hZ : Z = -(X + Y) := by
+    exact eq_neg_of_add_eq_zero_right (by simpa [add_assoc] using hsum)
+  have hsquares : (X - Y) ^ 2 + w ^ 2 = 0 := by
+    rw [hZ] at hquad
+    linear_combination -hquad
+  rcases two_squares_eq_zero (X - Y) w hsquares with ⟨hXY, hw⟩
+  have hXY' : X = Y := sub_eq_zero.mp hXY
+  have hZX : Z = X := by
+    rw [hZ, hXY']
+    ring
+  refine ⟨X, ?_, ?_, ?_, hw⟩
+  · dsimp [X]
+    calc
+      x = sx ^ 2 * x := by rw [hsx]; simp
+      _ = (sx * x) * sx := by ring
+  · dsimp [X, Y] at hXY'
+    calc
+      y = sy ^ 2 * y := by rw [hsy]; simp
+      _ = (sy * y) * sy := by ring
+      _ = (sx * x) * sy := by rw [← hXY']
+  · dsimp [X, Z] at hZX
+    calc
+      z = sz ^ 2 * z := by rw [hsz]; simp
+      _ = (sz * z) * sz := by ring
+      _ = (sx * x) * sz := by rw [hZX]
+
 /-- Two independent vectors cannot span a totally singular line for this
-elliptic form.  Kernel reduction here checks only this small coordinate fact;
-the rational-valued Boolean table above is invariant-level. -/
+elliptic form.  The proof uses the support classification above and elementary
+tangent-plane algebra, rather than enumerating pairs of vectors. -/
 private theorem independent_invariants_ne_zero :
     ∀ u v : Vec, Independent u v →
       quad u ≠ 0 ∨ quad v ≠ 0 ∨ cross u v ≠ 0 := by
-  decide +kernel
+  intro u v h
+  by_contra hall
+  push_neg at hall
+  rcases hall with ⟨huq, hvq, huv⟩
+  have ushape := isotropic_support (u 0) (u 1) (u 2) (u 3) (by simpa [quad] using huq)
+  rcases ushape with ⟨hu3, hu0⟩ | ⟨hu3, hu0⟩
+  · rcases hu0 with ⟨hu0, hu1, hu2⟩ | ⟨hu0, hu1, hu2⟩
+    · apply h.left_ne
+      funext i
+      fin_cases i <;> simp [hu0, hu1, hu2, hu3]
+    · have hs0 := sq_eq_one_of_ne (u 0) hu0
+      have hs1 := sq_eq_one_of_ne (u 1) hu1
+      have hs2 := sq_eq_one_of_ne (u 2) hu2
+      have hpolar : u 0 * v 0 + u 1 * v 1 + u 2 * v 2 = 0 := by
+        simpa [cross, hu3] using huv
+      rcases tangent_at_infinity hs0 hs1 hs2 hpolar (by simpa [quad] using hvq) with
+        ⟨a, hv0, hv1, hv2, hv3⟩
+      apply h.2.2 a
+      funext i
+      fin_cases i <;> simp [hv0, hv1, hv2, hv3, hu3, mul_comm]
+  · rcases hu0 with hcase | hcase | hcase
+    · rcases hcase with ⟨hu0, hu1, hu2⟩
+      have hs0 := sq_eq_one_of_ne (u 0) hu0
+      have hs3 := sq_eq_one_of_ne (u 3) hu3
+      have hrel : u 0 * v 0 = u 3 * v 3 := by
+        simpa [cross, hu1, hu2, sub_eq_zero] using huv
+      let a := u 3 * v 3
+      have hv0 : v 0 = a * u 0 := by
+        dsimp [a]
+        calc
+          v 0 = u 0 ^ 2 * v 0 := by rw [hs0]; simp
+          _ = u 0 * (u 0 * v 0) := by ring
+          _ = u 0 * (u 3 * v 3) := by rw [hrel]
+          _ = (u 3 * v 3) * u 0 := by ring
+      have hv3 : v 3 = a * u 3 := by
+        dsimp [a]
+        calc
+          v 3 = u 3 ^ 2 * v 3 := by rw [hs3]; simp
+          _ = (u 3 * v 3) * u 3 := by ring
+      have hscaled : (a * u 0) ^ 2 = (a * u 3) ^ 2 := by
+        calc
+          (a * u 0) ^ 2 = a ^ 2 * u 0 ^ 2 := by ring
+          _ = a ^ 2 := by rw [hs0]; ring
+          _ = a ^ 2 * u 3 ^ 2 := by rw [hs3]; ring
+          _ = (a * u 3) ^ 2 := by ring
+      have hrest : v 1 ^ 2 + v 2 ^ 2 = 0 := by
+        calc
+          v 1 ^ 2 + v 2 ^ 2 =
+              (v 0 ^ 2 + v 1 ^ 2 + v 2 ^ 2 - v 3 ^ 2) - (v 0 ^ 2 - v 3 ^ 2) := by ring
+          _ = 0 := by rw [show v 0 ^ 2 + v 1 ^ 2 + v 2 ^ 2 - v 3 ^ 2 = 0 by simpa [quad] using hvq,
+            hv0, hv3, hscaled]; ring
+      rcases two_squares_eq_zero _ _ hrest with ⟨hv1, hv2⟩
+      apply h.2.2 a
+      funext i
+      fin_cases i <;> simp [hv0, hv1, hv2, hv3, hu1, hu2]
+    · rcases hcase with ⟨hu0, hu1, hu2⟩
+      have hs1 := sq_eq_one_of_ne (u 1) hu1
+      have hs3 := sq_eq_one_of_ne (u 3) hu3
+      have hrel : u 1 * v 1 = u 3 * v 3 := by
+        simpa [cross, hu0, hu2, sub_eq_zero] using huv
+      let a := u 3 * v 3
+      have hv1 : v 1 = a * u 1 := by
+        dsimp [a]
+        calc
+          v 1 = u 1 ^ 2 * v 1 := by rw [hs1]; simp
+          _ = u 1 * (u 1 * v 1) := by ring
+          _ = u 1 * (u 3 * v 3) := by rw [hrel]
+          _ = (u 3 * v 3) * u 1 := by ring
+      have hv3 : v 3 = a * u 3 := by
+        dsimp [a]
+        calc
+          v 3 = u 3 ^ 2 * v 3 := by rw [hs3]; simp
+          _ = (u 3 * v 3) * u 3 := by ring
+      have hscaled : (a * u 1) ^ 2 = (a * u 3) ^ 2 := by
+        calc
+          (a * u 1) ^ 2 = a ^ 2 * u 1 ^ 2 := by ring
+          _ = a ^ 2 := by rw [hs1]; ring
+          _ = a ^ 2 * u 3 ^ 2 := by rw [hs3]; ring
+          _ = (a * u 3) ^ 2 := by ring
+      have hrest : v 0 ^ 2 + v 2 ^ 2 = 0 := by
+        calc
+          v 0 ^ 2 + v 2 ^ 2 =
+              (v 0 ^ 2 + v 1 ^ 2 + v 2 ^ 2 - v 3 ^ 2) - (v 1 ^ 2 - v 3 ^ 2) := by ring
+          _ = 0 := by rw [show v 0 ^ 2 + v 1 ^ 2 + v 2 ^ 2 - v 3 ^ 2 = 0 by simpa [quad] using hvq,
+            hv1, hv3, hscaled]; ring
+      rcases two_squares_eq_zero _ _ hrest with ⟨hv0, hv2⟩
+      apply h.2.2 a
+      funext i
+      fin_cases i <;> simp [hv0, hv1, hv2, hv3, hu0, hu2]
+    · rcases hcase with ⟨hu0, hu1, hu2⟩
+      have hs2 := sq_eq_one_of_ne (u 2) hu2
+      have hs3 := sq_eq_one_of_ne (u 3) hu3
+      have hrel : u 2 * v 2 = u 3 * v 3 := by
+        simpa [cross, hu0, hu1, sub_eq_zero] using huv
+      let a := u 3 * v 3
+      have hv2 : v 2 = a * u 2 := by
+        dsimp [a]
+        calc
+          v 2 = u 2 ^ 2 * v 2 := by rw [hs2]; simp
+          _ = u 2 * (u 2 * v 2) := by ring
+          _ = u 2 * (u 3 * v 3) := by rw [hrel]
+          _ = (u 3 * v 3) * u 2 := by ring
+      have hv3 : v 3 = a * u 3 := by
+        dsimp [a]
+        calc
+          v 3 = u 3 ^ 2 * v 3 := by rw [hs3]; simp
+          _ = (u 3 * v 3) * u 3 := by ring
+      have hscaled : (a * u 2) ^ 2 = (a * u 3) ^ 2 := by
+        calc
+          (a * u 2) ^ 2 = a ^ 2 * u 2 ^ 2 := by ring
+          _ = a ^ 2 := by rw [hs2]; ring
+          _ = a ^ 2 * u 3 ^ 2 := by rw [hs3]; ring
+          _ = (a * u 3) ^ 2 := by ring
+      have hrest : v 0 ^ 2 + v 1 ^ 2 = 0 := by
+        calc
+          v 0 ^ 2 + v 1 ^ 2 =
+              (v 0 ^ 2 + v 1 ^ 2 + v 2 ^ 2 - v 3 ^ 2) - (v 2 ^ 2 - v 3 ^ 2) := by ring
+          _ = 0 := by rw [show v 0 ^ 2 + v 1 ^ 2 + v 2 ^ 2 - v 3 ^ 2 = 0 by simpa [quad] using hvq,
+            hv2, hv3, hscaled]; ring
+      rcases two_squares_eq_zero _ _ hrest with ⟨hv0, hv1⟩
+      apply h.2.2 a
+      funext i
+      fin_cases i <;> simp [hv0, hv1, hv2, hv3, hu0, hu1]
 
 /-- The explicit coefficient function is Boolean on every line of `J₃(4, 2)`. -/
 theorem value_isBoolean :
@@ -277,38 +459,38 @@ private theorem value_ne_one : ¬SameLineFunction value (fun _ _ ↦ 1) := by
 private theorem point_witnesses :
     ∀ p : Vec, p ≠ 0 →
       value a₁ a₂ ≠ pointValue p a₁ a₂ ∨ value b₁ b₂ ≠ pointValue p b₁ b₂ := by
-  native_decide
+  decide +kernel
 
 private theorem one_sub_point_witnesses :
     ∀ p : Vec, p ≠ 0 →
       value d₁ d₂ ≠ 1 - pointValue p d₁ d₂ ∨
       value e₁ e₂ ≠ 1 - pointValue p e₁ e₂ := by
-  native_decide
+  decide +kernel
 
 private theorem dual_witnesses :
     ∀ r : Vec, r ≠ 0 →
       value a₁ a₂ ≠ dualValue r a₁ a₂ ∨ value b₁ b₂ ≠ dualValue r b₁ b₂ := by
-  native_decide
+  decide +kernel
 
 private theorem one_sub_dual_witnesses :
     ∀ r : Vec, r ≠ 0 →
       value d₁ d₂ ≠ 1 - dualValue r d₁ d₂ ∨
       value e₁ e₂ ≠ 1 - dualValue r e₁ e₂ := by
-  native_decide
+  decide +kernel
 
 private theorem point_add_dual_witnesses :
     ∀ p r : Vec, p ≠ 0 → r ≠ 0 → dot p r ≠ 0 →
       value a₁ a₂ ≠ pointValue p a₁ a₂ + dualValue r a₁ a₂ ∨
       value b₁ b₂ ≠ pointValue p b₁ b₂ + dualValue r b₁ b₂ ∨
       value c₁ c₂ ≠ pointValue p c₁ c₂ + dualValue r c₁ c₂ := by
-  native_decide
+  decide +kernel
 
 private theorem one_sub_point_sub_dual_witnesses :
     ∀ p r : Vec, p ≠ 0 → r ≠ 0 → dot p r ≠ 0 →
       value d₁ d₂ ≠ 1 - pointValue p d₁ d₂ - dualValue r d₁ d₂ ∨
       value e₁ e₂ ≠ 1 - pointValue p e₁ e₂ - dualValue r e₁ e₂ ∨
       value f₁ f₂ ≠ 1 - pointValue p f₁ f₂ - dualValue r f₁ f₂ := by
-  native_decide
+  decide +kernel
 
 /-- The counterexample is not any of the eight trivial functions. -/
 theorem value_not_trivial : ¬IsTrivial value := by
