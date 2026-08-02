@@ -1,4 +1,8 @@
 import GrassmannDegreeOne.Basic
+import GrassmannDegreeOne.AffineRamsey
+import GrassmannDegreeOne.Johnson
+import GrassmannDegreeOne.ProjectiveRamsey
+import GrassmannDegreeOne.Restriction
 
 /-!
 # Boolean degree-one functions on Grassmann schemes
