@@ -3,7 +3,9 @@ import GrassmannDegreeOne.AffineRamsey
 import GrassmannDegreeOne.BinaryAllParameters
 import GrassmannDegreeOne.BinaryIntrinsic
 import GrassmannDegreeOne.Counterexample
+import GrassmannDegreeOne.CoordinateDuality
 import GrassmannDegreeOne.GeneralPlaneQuantization
+import GrassmannDegreeOne.GeneralQRamseyGlue
 import GrassmannDegreeOne.GrassmannConnectivity
 import GrassmannDegreeOne.GrassmannDuality
 import GrassmannDegreeOne.GrassmannLinearEquivTransport
@@ -12,6 +14,7 @@ import GrassmannDegreeOne.Johnson
 import GrassmannDegreeOne.MainReduction
 import GrassmannDegreeOne.ProjectiveRamsey
 import GrassmannDegreeOne.ProjectiveRamseyPigeonhole
+import GrassmannDegreeOne.ProjectivePlaneDesign
 import GrassmannDegreeOne.Restriction
 import GrassmannDegreeOne.RestrictionCommonIntersection
 import GrassmannDegreeOne.RestrictionMarkerCoherence
