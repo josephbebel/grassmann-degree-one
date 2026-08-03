@@ -1,5 +1,6 @@
 import GrassmannDegreeOne.Basic
 import GrassmannDegreeOne.AffineRamsey
+import GrassmannDegreeOne.BinaryIntrinsic
 import GrassmannDegreeOne.Counterexample
 import GrassmannDegreeOne.GrassmannConnectivity
 import GrassmannDegreeOne.Johnson
