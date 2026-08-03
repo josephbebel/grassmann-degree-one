@@ -1,5 +1,6 @@
 import GrassmannDegreeOne.Basic
 import GrassmannDegreeOne.AffineRamsey
+import GrassmannDegreeOne.Counterexample
 import GrassmannDegreeOne.Johnson
 import GrassmannDegreeOne.ProjectiveRamsey
 import GrassmannDegreeOne.Restriction
