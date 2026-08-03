@@ -4,7 +4,7 @@ import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.PushNeg
+import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
 /-!
@@ -72,7 +72,8 @@ theorem quad_smul (a : F3) (v : Vec) : quad (a • v) = a ^ 2 * quad v := by
   ring
 
 private theorem sq_eq_one_of_ne : ∀ a : F3, a ≠ 0 → a ^ 2 = 1 := by
-  native_decide
+  intro a
+  fin_cases a <;> norm_num
 
 /-- The coefficient depends only on the projective point represented by `v`. -/
 theorem coefficient_smul :
@@ -102,11 +103,14 @@ excluded because an elliptic quadric contains no projective line. -/
 private theorem invariantValue_isBoolean :
     ∀ a b d : F3, a ≠ 0 ∨ b ≠ 0 ∨ d ≠ 0 →
       invariantValue a b d = 0 ∨ invariantValue a b d = 1 := by
-  native_decide
+  intro a b d
+  fin_cases a <;> fin_cases b <;> fin_cases d <;>
+    norm_num [invariantValue, coefficientOfQuad]
 
 private theorem two_squares_eq_zero :
     ∀ a b : F3, a ^ 2 + b ^ 2 = 0 → a = 0 ∧ b = 0 := by
-  native_decide
+  intro a b
+  fin_cases a <;> fin_cases b <;> norm_num
 
 /-- The possible supports of an isotropic vector.  This is an `81`-row table
 over four field elements, independent of the ambient vector enumeration. -/
@@ -115,7 +119,8 @@ private theorem isotropic_support :
       (w = 0 ∧ ((x = 0 ∧ y = 0 ∧ z = 0) ∨ (x ≠ 0 ∧ y ≠ 0 ∧ z ≠ 0))) ∨
       (w ≠ 0 ∧ ((x ≠ 0 ∧ y = 0 ∧ z = 0) ∨
         (x = 0 ∧ y ≠ 0 ∧ z = 0) ∨ (x = 0 ∧ y = 0 ∧ z ≠ 0))) := by
-  native_decide
+  intro x y z w
+  fin_cases x <;> fin_cases y <;> fin_cases z <;> fin_cases w <;> norm_num
 
 /-- The tangent plane at an isotropic point at infinity meets the quadric only
 in that point. -/
@@ -139,12 +144,17 @@ private theorem tangent_at_infinity {sx sy sz x y z w : F3}
     exact eq_neg_of_add_eq_zero_right (by simpa [add_assoc] using hsum)
   have hsquares : (X - Y) ^ 2 + w ^ 2 = 0 := by
     rw [hZ] at hquad
-    linear_combination -hquad
+    have hthree : (3 : F3) = 0 := by norm_num
+    linear_combination -hquad + (X ^ 2 + Y ^ 2) * hthree
   rcases two_squares_eq_zero (X - Y) w hsquares with ⟨hXY, hw⟩
   have hXY' : X = Y := sub_eq_zero.mp hXY
   have hZX : Z = X := by
     rw [hZ, hXY']
-    ring
+    have htwo : (2 : F3) = -1 := by norm_num
+    calc
+      -(Y + Y) = -(2 * Y) := by ring
+      _ = -((-1) * Y) := by rw [htwo]
+      _ = Y := by ring
   refine ⟨X, ?_, ?_, ?_, hw⟩
   · dsimp [X]
     calc
@@ -169,12 +179,12 @@ private theorem independent_invariants_ne_zero :
       quad u ≠ 0 ∨ quad v ≠ 0 ∨ cross u v ≠ 0 := by
   intro u v h
   by_contra hall
-  push_neg at hall
+  simp only [not_or, not_ne_iff] at hall
   rcases hall with ⟨huq, hvq, huv⟩
   have ushape := isotropic_support (u 0) (u 1) (u 2) (u 3) (by simpa [quad] using huq)
   rcases ushape with ⟨hu3, hu0⟩ | ⟨hu3, hu0⟩
   · rcases hu0 with ⟨hu0, hu1, hu2⟩ | ⟨hu0, hu1, hu2⟩
-    · apply h.left_ne
+    · apply h.1
       funext i
       fin_cases i <;> simp [hu0, hu1, hu2, hu3]
     · have hs0 := sq_eq_one_of_ne (u 0) hu0
@@ -303,7 +313,7 @@ theorem value_swap : ∀ u v : Vec, value v u = value u v := by
   intro u v
   unfold value
   have hneg : v - u = -(u - v) := by abel
-  rw [hneg, coefficient_smul (-1) (u - v) (by native_decide)]
+  rw [hneg, ← neg_one_smul F3 (u - v), coefficient_smul (-1) (u - v) (by norm_num)]
   rw [add_comm u v]
   ac_rfl
 
@@ -316,10 +326,11 @@ theorem value_shear :
   have h₁ : u + (u + v) = -(u - v) := by
     ext i
     change u i + (u i + v i) = -(u i - v i)
-    ring
+    have hthree : (3 : F3) = 0 := by norm_num
+    linear_combination (u i) * hthree
   have h₂ : u - (u + v) = -v := by abel
-  rw [h₁, h₂, coefficient_smul (-1) (u - v) (by native_decide),
-    coefficient_smul (-1) v (by native_decide)]
+  rw [h₁, h₂, ← neg_one_smul F3 (u - v), ← neg_one_smul F3 v,
+    coefficient_smul (-1) (u - v) (by norm_num), coefficient_smul (-1) v (by norm_num)]
   ac_rfl
 
 /-- Rescaling the first member of a line basis does not change the value. -/
@@ -327,17 +338,17 @@ theorem value_smul_left :
     ∀ (a : F3) (u v : Vec), a ≠ 0 → Independent u v → value (a • u) v = value u v := by
   intro a u v ha _
   have ha' : a = 1 ∨ a = -1 := by
-    revert ha
-    native_decide
+    fin_cases a <;> norm_num at ha ⊢
   rcases ha' with rfl | rfl
   · simp
   · unfold value
     simp only [neg_one_smul]
     have h₁ : -u + v = -(u - v) := by abel
     have h₂ : -u - v = -(u + v) := by abel
-    rw [h₁, h₂, coefficient_smul (-1) u (by native_decide),
-      coefficient_smul (-1) (u - v) (by native_decide),
-      coefficient_smul (-1) (u + v) (by native_decide)]
+    rw [h₁, h₂, ← neg_one_smul F3 u, ← neg_one_smul F3 (u - v),
+      ← neg_one_smul F3 (u + v), coefficient_smul (-1) u (by norm_num),
+      coefficient_smul (-1) (u - v) (by norm_num),
+      coefficient_smul (-1) (u + v) (by norm_num)]
     ac_rfl
 
 /-- The eight nonzero coefficient pairs over `𝔽₃` form four projective
@@ -349,7 +360,8 @@ theorem f3_coefficient_pair_classes :
       (∃ t, t ≠ 0 ∧ a = 0 ∧ b = t) ∨
       (∃ t, t ≠ 0 ∧ a = t ∧ b = t) ∨
       (∃ t, t ≠ 0 ∧ a = t ∧ b = -t) := by
-  native_decide
+  intro a b
+  fin_cases a <;> fin_cases b <;> norm_num
 
 theorem Independent.left_ne (h : Independent u v) : u ≠ 0 := h.1
 
@@ -372,8 +384,8 @@ the corresponding two-vector family (listed in the order convenient for
 `linearIndependent_fin2`). -/
 theorem Independent.linearIndependent (h : Independent u v) :
     LinearIndependent F3 ![v, u] := by
-  rw [linearIndependent_fin2]
-  exact ⟨h.left_ne, fun a ↦ (h.2.2 a).symm⟩
+  apply linearIndependent_fin2.mpr
+  exact ⟨h.1, fun a ↦ (h.2.2 a).symm⟩
 
 /-! ## A finite, intrinsic check of nontriviality -/
 
@@ -440,10 +452,50 @@ private abbrev f₂ : Vec := ![1, 1, 0, 0]
 private theorem six_witnesses_independent :
     Independent a₁ a₂ ∧ Independent b₁ b₂ ∧ Independent c₁ c₂ ∧
     Independent d₁ d₂ ∧ Independent e₁ e₂ ∧ Independent f₁ f₂ := by
-  native_decide
+  decide +kernel
 
-private theorem value_a_eq_one : value a₁ a₂ = 1 := by native_decide
-private theorem value_d_eq_zero : value d₁ d₂ = 0 := by native_decide
+private theorem value_a_eq_one : value a₁ a₂ = 1 := by
+  norm_num [value, coefficient, coefficientOfQuad, quad]
+private theorem value_b_eq_one : value b₁ b₂ = 1 := by
+  norm_num [value, coefficient, coefficientOfQuad, quad]
+private theorem value_c_eq_one : value c₁ c₂ = 1 := by
+  norm_num [value, coefficient, coefficientOfQuad, quad]
+private theorem value_d_eq_zero : value d₁ d₂ = 0 := by
+  norm_num [value, coefficient, coefficientOfQuad, quad]
+private theorem value_e_eq_zero : value e₁ e₂ = 0 := by
+  norm_num [value, coefficient, coefficientOfQuad, quad]
+private theorem value_f_eq_zero : value f₁ f₂ = 0 := by
+  norm_num [value, coefficient, coefficientOfQuad, quad]
+
+private def OrthogonalToLine (r u v : Vec) : Prop := dot u r = 0 ∧ dot v r = 0
+
+/-! Pairwise complementarity of the two triples of fixed witness lines.  Each
+check ranges over one vector only and contains no rational arithmetic. -/
+private theorem point_ab : ∀ p : Vec, p ≠ 0 → ¬(MemSpan p a₁ a₂ ∧ MemSpan p b₁ b₂) := by
+  decide +kernel
+private theorem point_ac : ∀ p : Vec, p ≠ 0 → ¬(MemSpan p a₁ a₂ ∧ MemSpan p c₁ c₂) := by
+  decide +kernel
+private theorem point_bc : ∀ p : Vec, p ≠ 0 → ¬(MemSpan p b₁ b₂ ∧ MemSpan p c₁ c₂) := by
+  decide +kernel
+private theorem point_de : ∀ p : Vec, p ≠ 0 → ¬(MemSpan p d₁ d₂ ∧ MemSpan p e₁ e₂) := by
+  decide +kernel
+private theorem point_df : ∀ p : Vec, p ≠ 0 → ¬(MemSpan p d₁ d₂ ∧ MemSpan p f₁ f₂) := by
+  decide +kernel
+private theorem point_ef : ∀ p : Vec, p ≠ 0 → ¬(MemSpan p e₁ e₂ ∧ MemSpan p f₁ f₂) := by
+  decide +kernel
+
+private theorem dual_ab : ∀ r : Vec, r ≠ 0 →
+    ¬(OrthogonalToLine r a₁ a₂ ∧ OrthogonalToLine r b₁ b₂) := by decide +kernel
+private theorem dual_ac : ∀ r : Vec, r ≠ 0 →
+    ¬(OrthogonalToLine r a₁ a₂ ∧ OrthogonalToLine r c₁ c₂) := by decide +kernel
+private theorem dual_bc : ∀ r : Vec, r ≠ 0 →
+    ¬(OrthogonalToLine r b₁ b₂ ∧ OrthogonalToLine r c₁ c₂) := by decide +kernel
+private theorem dual_de : ∀ r : Vec, r ≠ 0 →
+    ¬(OrthogonalToLine r d₁ d₂ ∧ OrthogonalToLine r e₁ e₂) := by decide +kernel
+private theorem dual_df : ∀ r : Vec, r ≠ 0 →
+    ¬(OrthogonalToLine r d₁ d₂ ∧ OrthogonalToLine r f₁ f₂) := by decide +kernel
+private theorem dual_ef : ∀ r : Vec, r ≠ 0 →
+    ¬(OrthogonalToLine r e₁ e₂ ∧ OrthogonalToLine r f₁ f₂) := by decide +kernel
 
 private theorem value_ne_zero : ¬SameLineFunction value (fun _ _ ↦ 0) := by
   intro hs
@@ -459,38 +511,108 @@ private theorem value_ne_one : ¬SameLineFunction value (fun _ _ ↦ 1) := by
 private theorem point_witnesses :
     ∀ p : Vec, p ≠ 0 →
       value a₁ a₂ ≠ pointValue p a₁ a₂ ∨ value b₁ b₂ ≠ pointValue p b₁ b₂ := by
-  decide +kernel
+  intro p hp
+  by_cases ha : MemSpan p a₁ a₂
+  · right
+    have hb : ¬MemSpan p b₁ b₂ := fun hb ↦ point_ab p hp ⟨ha, hb⟩
+    simp [value_b_eq_one, pointValue, hb]
+  · left
+    simp [value_a_eq_one, pointValue, ha]
 
 private theorem one_sub_point_witnesses :
     ∀ p : Vec, p ≠ 0 →
       value d₁ d₂ ≠ 1 - pointValue p d₁ d₂ ∨
       value e₁ e₂ ≠ 1 - pointValue p e₁ e₂ := by
-  decide +kernel
+  intro p hp
+  by_cases hd : MemSpan p d₁ d₂
+  · right
+    have he : ¬MemSpan p e₁ e₂ := fun he ↦ point_de p hp ⟨hd, he⟩
+    simp [value_e_eq_zero, pointValue, he]
+  · left
+    simp [value_d_eq_zero, pointValue, hd]
 
 private theorem dual_witnesses :
     ∀ r : Vec, r ≠ 0 →
       value a₁ a₂ ≠ dualValue r a₁ a₂ ∨ value b₁ b₂ ≠ dualValue r b₁ b₂ := by
-  decide +kernel
+  intro r hr
+  by_cases ha : OrthogonalToLine r a₁ a₂
+  · right
+    have hb : ¬OrthogonalToLine r b₁ b₂ := fun hb ↦ dual_ab r hr ⟨ha, hb⟩
+    simp [value_b_eq_one, dualValue, OrthogonalToLine, hb]
+  · left
+    simp [value_a_eq_one, dualValue, OrthogonalToLine, ha]
 
 private theorem one_sub_dual_witnesses :
     ∀ r : Vec, r ≠ 0 →
       value d₁ d₂ ≠ 1 - dualValue r d₁ d₂ ∨
       value e₁ e₂ ≠ 1 - dualValue r e₁ e₂ := by
-  decide +kernel
+  intro r hr
+  by_cases hd : OrthogonalToLine r d₁ d₂
+  · right
+    have he : ¬OrthogonalToLine r e₁ e₂ := fun he ↦ dual_de r hr ⟨hd, he⟩
+    simp [value_e_eq_zero, dualValue, OrthogonalToLine, he]
+  · left
+    simp [value_d_eq_zero, dualValue, OrthogonalToLine, hd]
+
+private theorem orth_of_one_eq_point_add_dual {p r u v : Vec}
+    (hval : value u v = 1) (hp : ¬MemSpan p u v)
+    (heq : value u v = pointValue p u v + dualValue r u v) :
+    OrthogonalToLine r u v := by
+  by_contra hortho
+  simp [hval, pointValue, hp, dualValue, OrthogonalToLine, hortho] at heq
+
+private theorem orth_of_zero_eq_one_sub_point_sub_dual {p r u v : Vec}
+    (hval : value u v = 0) (hp : ¬MemSpan p u v)
+    (heq : value u v = 1 - pointValue p u v - dualValue r u v) :
+    OrthogonalToLine r u v := by
+  by_contra hortho
+  simp [hval, pointValue, hp, dualValue, OrthogonalToLine, hortho] at heq
 
 private theorem point_add_dual_witnesses :
     ∀ p r : Vec, p ≠ 0 → r ≠ 0 → dot p r ≠ 0 →
       value a₁ a₂ ≠ pointValue p a₁ a₂ + dualValue r a₁ a₂ ∨
       value b₁ b₂ ≠ pointValue p b₁ b₂ + dualValue r b₁ b₂ ∨
       value c₁ c₂ ≠ pointValue p c₁ c₂ + dualValue r c₁ c₂ := by
-  decide +kernel
+  intro p r hp hr _hpr
+  by_contra hall
+  simp only [not_or, not_ne_iff] at hall
+  rcases hall with ⟨haeq, hbeq, hceq⟩
+  by_cases hpa : MemSpan p a₁ a₂
+  · have hpb : ¬MemSpan p b₁ b₂ := fun hpb ↦ point_ab p hp ⟨hpa, hpb⟩
+    have hpc : ¬MemSpan p c₁ c₂ := fun hpc ↦ point_ac p hp ⟨hpa, hpc⟩
+    have hrb := orth_of_one_eq_point_add_dual value_b_eq_one hpb hbeq
+    have hrc := orth_of_one_eq_point_add_dual value_c_eq_one hpc hceq
+    exact dual_bc r hr ⟨hrb, hrc⟩
+  · have hra := orth_of_one_eq_point_add_dual value_a_eq_one hpa haeq
+    by_cases hpb : MemSpan p b₁ b₂
+    · have hpc : ¬MemSpan p c₁ c₂ := fun hpc ↦ point_bc p hp ⟨hpb, hpc⟩
+      have hrc := orth_of_one_eq_point_add_dual value_c_eq_one hpc hceq
+      exact dual_ac r hr ⟨hra, hrc⟩
+    · have hrb := orth_of_one_eq_point_add_dual value_b_eq_one hpb hbeq
+      exact dual_ab r hr ⟨hra, hrb⟩
 
 private theorem one_sub_point_sub_dual_witnesses :
     ∀ p r : Vec, p ≠ 0 → r ≠ 0 → dot p r ≠ 0 →
       value d₁ d₂ ≠ 1 - pointValue p d₁ d₂ - dualValue r d₁ d₂ ∨
       value e₁ e₂ ≠ 1 - pointValue p e₁ e₂ - dualValue r e₁ e₂ ∨
       value f₁ f₂ ≠ 1 - pointValue p f₁ f₂ - dualValue r f₁ f₂ := by
-  decide +kernel
+  intro p r hp hr _hpr
+  by_contra hall
+  simp only [not_or, not_ne_iff] at hall
+  rcases hall with ⟨hdeq, heeq, hfeq⟩
+  by_cases hpd : MemSpan p d₁ d₂
+  · have hpe : ¬MemSpan p e₁ e₂ := fun hpe ↦ point_de p hp ⟨hpd, hpe⟩
+    have hpf : ¬MemSpan p f₁ f₂ := fun hpf ↦ point_df p hp ⟨hpd, hpf⟩
+    have hre := orth_of_zero_eq_one_sub_point_sub_dual value_e_eq_zero hpe heeq
+    have hrf := orth_of_zero_eq_one_sub_point_sub_dual value_f_eq_zero hpf hfeq
+    exact dual_ef r hr ⟨hre, hrf⟩
+  · have hrd := orth_of_zero_eq_one_sub_point_sub_dual value_d_eq_zero hpd hdeq
+    by_cases hpe : MemSpan p e₁ e₂
+    · have hpf : ¬MemSpan p f₁ f₂ := fun hpf ↦ point_ef p hp ⟨hpe, hpf⟩
+      have hrf := orth_of_zero_eq_one_sub_point_sub_dual value_f_eq_zero hpf hfeq
+      exact dual_df r hr ⟨hrd, hrf⟩
+    · have hre := orth_of_zero_eq_one_sub_point_sub_dual value_e_eq_zero hpe heeq
+      exact dual_de r hr ⟨hrd, hre⟩
 
 /-- The counterexample is not any of the eight trivial functions. -/
 theorem value_not_trivial : ¬IsTrivial value := by

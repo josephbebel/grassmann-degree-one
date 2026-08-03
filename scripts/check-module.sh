@@ -7,4 +7,4 @@ if [[ $# -ne 1 ]]; then
 fi
 
 # Keep local verification predictable: one Lean worker and a hard 2 GiB cap.
-exec lake env lean -j=1 -M=2048 "$1"
+exec lake env lean -j1 -M2048 "$1"

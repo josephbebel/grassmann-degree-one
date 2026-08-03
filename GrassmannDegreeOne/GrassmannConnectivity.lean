@@ -210,6 +210,92 @@ def HasQuotientFinrankFormula : Prop :=
     Module.finrank 𝔽 (S.comap P.mkQ) =
       Module.finrank 𝔽 P + Module.finrank 𝔽 S
 
+/-- Rank-nullity for the quotient map restricted to the preimage of `S`. -/
+theorem quotientFinrankFormula [FiniteDimensional 𝔽 V] :
+    HasQuotientFinrankFormula 𝔽 V := by
+  intro P S
+  let H : Submodule 𝔽 V := S.comap P.mkQ
+  let f : H →ₗ[𝔽] V ⧸ P := P.mkQ.domRestrict H
+  have hPH : P ≤ H := Submodule.le_comap_mkQ P S
+  have hrange : LinearMap.range f = S := by
+    rw [f, LinearMap.range_domRestrict]
+    exact Submodule.map_comap_eq_self (Submodule.range_mkQ P)
+  have hker : LinearMap.ker f = P.comap H.subtype := by
+    rw [f, LinearMap.ker_domRestrict, Submodule.ker_mkQ]
+  have hkerDim : Module.finrank 𝔽 (LinearMap.ker f) = Module.finrank 𝔽 P := by
+    rw [hker]
+    exact (Submodule.comapSubtypeEquivOfLe hPH).finrank_eq
+  have hnullity := f.finrank_range_add_finrank_ker
+  rw [hrange, hkerDim] at hnullity
+  change Module.finrank 𝔽 H = _
+  omega
+
+/-- The correspondence theorem, restricted to the appropriate Grassmannian
+levels.  A `(k-1)`-subspace of `V/p` pulls back to a `k`-subspace of `V`
+containing `p`. -/
+noncomputable def quotientFixedPointEquiv [FiniteDimensional 𝔽 V]
+    {k : ℕ} (hk : 0 < k) (p : Point 𝔽 V) :
+    Grassmannian 𝔽 (V ⧸ p.submodule) (k - 1) ≃
+      fixedPointSet 𝔽 V (k := k) p where
+  toFun S := by
+    let H := S.1.comap p.submodule.mkQ
+    have hH : Module.finrank 𝔽 H = k := by
+      have hdim := quotientFinrankFormula 𝔽 V p.submodule S.1
+      rw [p.finrank_submodule, S.2] at hdim
+      omega
+    exact ⟨⟨H, hH⟩, Submodule.le_comap_mkQ _ _⟩
+  invFun W := by
+    let S := (Submodule.comapMkQRelIso p.submodule).symm ⟨W.1.1, W.2⟩
+    have hS : Module.finrank 𝔽 S = k - 1 := by
+      have hdim := quotientFinrankFormula 𝔽 V p.submodule S
+      have hcomap : S.comap p.submodule.mkQ = W.1.1 :=
+        congrArg Subtype.val
+          ((Submodule.comapMkQRelIso p.submodule).apply_symm_apply ⟨W.1.1, W.2⟩)
+      rw [hcomap, W.1.2, p.finrank_submodule] at hdim
+      omega
+    exact ⟨S, hS⟩
+  left_inv S := by
+    apply Subtype.ext
+    exact congrArg Subtype.val
+      ((Submodule.comapMkQRelIso p.submodule).symm_apply_apply S.1)
+  right_inv W := by
+    apply Subtype.ext
+    apply Subtype.ext
+    exact congrArg Subtype.val
+      ((Submodule.comapMkQRelIso p.submodule).apply_symm_apply ⟨W.1.1, W.2⟩)
+
+/-- The quotient correspondence preserves Grassmann adjacency. -/
+noncomputable def quotientFixedPointGraphIso [FiniteDimensional 𝔽 V]
+    {k : ℕ} (hk : 0 < k) (p : Point 𝔽 V) :
+    graph 𝔽 (V ⧸ p.submodule) (k - 1) ≃g
+      fixedPointGraph 𝔽 V (k := k) p where
+  toEquiv := quotientFixedPointEquiv 𝔽 V hk p
+  map_rel_iff' := by
+    intro S T
+    change Adjacent 𝔽 V _ _ ↔ Adjacent 𝔽 (V ⧸ p.submodule) S T
+    have hne :
+        (quotientFixedPointEquiv 𝔽 V hk p S ≠
+          quotientFixedPointEquiv 𝔽 V hk p T) ↔ S ≠ T :=
+      (quotientFixedPointEquiv 𝔽 V hk p).injective.ne_iff
+    have hdim := quotientFinrankFormula 𝔽 V p.submodule (S.1 ⊓ T.1)
+    rw [p.finrank_submodule, Submodule.comap_inf] at hdim
+    constructor
+    · rintro ⟨hST, hinter⟩
+      refine ⟨hne.mp hST, ?_⟩
+      change Module.finrank 𝔽 (S.1 ⊓ T.1) + 1 = k - 1
+      omega
+    · rintro ⟨hST, hinter⟩
+      refine ⟨hne.mpr hST, ?_⟩
+      change Module.finrank 𝔽
+        (S.1.comap p.submodule.mkQ ⊓ T.1.comap p.submodule.mkQ) + 1 = k
+      omega
+
+theorem hasFixedPointQuotientIso_finiteDimensional
+    [FiniteDimensional 𝔽 V] {k : ℕ} (hk : 0 < k) :
+    HasFixedPointQuotientIso 𝔽 V k := by
+  intro p
+  exact ⟨(quotientFixedPointGraphIso 𝔽 V hk p).symm⟩
+
 /-- Quotient Grassmann connectivity transfers to every fixed-point graph. -/
 theorem fixedPointGraphsPreconnected_of_quotient
     {k : ℕ} (hiso : HasFixedPointQuotientIso 𝔽 V k)
@@ -292,6 +378,58 @@ theorem nonvanishingGraph_preconnected_of_fixedPoint
   have hBW := (hfixed p' Bp Wp').map
     (fixedPointToNonvanishingHom 𝔽 V p' r hp'r)
   exact hAW.trans hBW.symm
+
+/-- The Grassmann graph is connected in every feasible dimension of a
+finite-dimensional vector space.  The proof is by strong induction on `k`:
+dimension zero is a singleton; dimension one is a complete graph; for
+`k ≥ 2`, quotient connectivity supplies the fixed-point paths and prescribed
+subspace extension supplies the pair-point hub. -/
+theorem graph_preconnected_finiteDimensional (k : ℕ) :
+    ∀ (WSp : Type*) [AddCommGroup WSp] [Module 𝔽 WSp]
+      [FiniteDimensional 𝔽 WSp],
+      k ≤ Module.finrank 𝔽 WSp → (graph 𝔽 WSp k).Preconnected := by
+  induction k using Nat.strong_induction_on with
+  | h k ih =>
+      intro WSp _ _ _ hkW
+      rcases k with _ | k
+      · letI : Subsingleton (Grassmannian 𝔽 WSp 0) :=
+          ⟨fun A B => Subtype.ext <| by
+            have hA : A.1 = ⊥ := Submodule.finrank_eq_zero.mp A.2
+            have hB : B.1 = ⊥ := Submodule.finrank_eq_zero.mp B.2
+            exact hA.trans hB.symm⟩
+        exact SimpleGraph.Preconnected.of_subsingleton
+      · by_cases hk0 : k = 0
+        · subst k
+          intro A B
+          by_cases hAB : A = B
+          · subst B
+            exact SimpleGraph.Reachable.rfl
+          · apply SimpleGraph.Adj.reachable
+            refine ⟨hAB, ?_⟩
+            have hinter : Module.finrank 𝔽 (A.1 ⊓ B.1) = 0 := by
+              have hleA : Module.finrank 𝔽 (A.1 ⊓ B.1) ≤ 1 := by
+                exact (Submodule.finrank_mono inf_le_left).trans_eq A.2
+              by_contra hne0
+              have hone : Module.finrank 𝔽 (A.1 ⊓ B.1) = 1 := by omega
+              have hIA : A.1 ⊓ B.1 = A.1 :=
+                Submodule.eq_of_le_of_finrank_eq inf_le_left (hone.trans A.2.symm)
+              have hIB : A.1 ⊓ B.1 = B.1 :=
+                Submodule.eq_of_le_of_finrank_eq inf_le_right (hone.trans B.2.symm)
+              exact hAB (Subtype.ext (hIA.symm.trans hIB))
+            omega
+        · have hkpos : 0 < k + 1 := Nat.succ_pos _
+          have hk2 : 2 ≤ k + 1 := by omega
+          apply graph_preconnected_of_quotients 𝔽 WSp
+          · exact everySubspaceHasPoint_of_pos 𝔽 WSp hkpos
+          · exact hasPairPointExtension_of_hasSubspaceExtension 𝔽 WSp
+              (hasSubspaceExtension_finiteDimensional 𝔽 WSp) hk2 hkW
+          · exact hasFixedPointQuotientIso_finiteDimensional 𝔽 WSp hkpos
+          · intro p
+            have hquotDim : k ≤ Module.finrank 𝔽 (WSp ⧸ p.submodule) := by
+              have hdim := p.submodule.finrank_quotient_add_finrank
+              rw [p.finrank_submodule] at hdim
+              omega
+            exact ih k (by omega) (WSp ⧸ p.submodule) hquotDim
 
 end GrassmannGraph
 

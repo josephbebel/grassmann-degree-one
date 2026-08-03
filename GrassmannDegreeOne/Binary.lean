@@ -1,5 +1,6 @@
 import GrassmannDegreeOne.Basic
 import GrassmannDegreeOne.BinaryFinite
+import GrassmannDegreeOne.BinaryGeometryFinite
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Tactic.NormNum
 import Lean.Elab.Tactic.Omega
@@ -81,35 +82,6 @@ theorem cplus_zset_dichotomy (hblock : BlockingSubspaceProperty)
   exact cplus_line_z_count (code a) (code b) (code c) hsum
 
 /-! ### Symbolic proof of the blocking-subspace property -/
-
-abbrev EncodedLine := {rs : PG4Index × PG4Index // rs.1 ≠ rs.2}
-
-def EncodedLine.points (L : EncodedLine) : Finset PG4Index :=
-  pg4LinePoints L.1.1 L.1.2
-
-lemma EncodedLine.card (L : EncodedLine) : L.points.card = 3 :=
-  pg4_line_card L.2
-
-/-- The color-independent incidence witnesses used by the projective-subspace
-argument.  These are much smaller finite statements than an exhaustive
-quantification over all point colorings. -/
-structure BlockingGeometry : Prop where
-  lineAvoidingPoint : ∀ p, ∃ L : EncodedLine, p ∉ L.points
-  skewLine : ∀ L : EncodedLine, ∃ M : EncodedLine, Disjoint L.points M.points
-  pairLine : ∀ p q, p ≠ q →
-    ∃ L : EncodedLine, p ∈ L.points ∧ q ∈ L.points
-  spanLinePoint : ∀ (L : EncodedLine) (p : PG4Index), p ∉ L.points →
-    ∃ H : PG4Index,
-      pg4Incident p H = true ∧
-      (∀ q ∈ L.points, pg4Incident q H = true) ∧
-      ∀ x, pg4Incident x H = true →
-        x ∈ L.points ∨
-          ∃ M : EncodedLine, p ∈ M.points ∧ x ∈ M.points ∧
-            ∃ q ∈ L.points, q ∈ M.points
-  spanPlanePoint : ∀ (H p : PG4Index), pg4Incident p H = false →
-    ∀ x, pg4Incident x H = true ∨
-      ∃ L : EncodedLine, p ∈ L.points ∧ x ∈ L.points ∧
-        ∃ q ∈ L.points, pg4Incident q H = true
 
 private lemma marked_on_line_nonempty
     (marked : PG4Index → Bool)
@@ -195,6 +167,74 @@ theorem blockingSubspaceProperty_of_geometry (G : BlockingGeometry) :
         have hxHt : pg4Incident x H = true := Bool.eq_true_of_not_eq_false h
         exact hx (hHmarked x hxHt)
       rw [hxF, hxH]
+
+theorem blockingSubspaceProperty : BlockingSubspaceProperty :=
+  blockingSubspaceProperty_of_geometry canonicalBlockingGeometry
+
+theorem cplus_zset_dichotomy' (code : PG4Index → CPlusCoeff)
+    (hline : ∀ r s, r ≠ s →
+      (∑ p ∈ pg4LinePoints r s, (code p).value) = 0 ∨
+      (∑ p ∈ pg4LinePoints r s, (code p).value) = 1) :
+    (∀ p, (code p).inZ = true) ∨
+      ∃ H, ∀ p, (code p).inZ = pg4Incident p H :=
+  cplus_zset_dichotomy blockingSubspaceProperty code hline
+
+/-- Once the two coefficient cases are discharged, the rational Step-2
+statement follows by choosing one of the four coefficient codes pointwise. -/
+theorem explicitStep2_of_code_cases
+    (hall : AllZCodeClassification) (hplane : PlaneZCodeClassification) :
+    ExplicitStep2 := by
+  intro c hc hline
+  classical
+  choose code hcode using fun p ↦ exists_cplusCoeff (c p) (hc p)
+  have hlineCode : ∀ r s, r ≠ s →
+      (∑ p ∈ pg4LinePoints r s, (code p).value) = 0 ∨
+      (∑ p ∈ pg4LinePoints r s, (code p).value) = 1 := by
+    intro r s hrs
+    simpa only [hcode] using hline r s hrs
+  have hpattern : IsCPlusPattern (fun p ↦ (code p).value) := by
+    rcases cplus_zset_dichotomy' code hlineCode with hallZ | ⟨H, hplaneZ⟩
+    · exact hall code hallZ hlineCode
+    · exact hplane code H hplaneZ hlineCode
+  simpa only [hcode] using hpattern
+
+private lemma cplusCoeff_eq_zero_or_one (a : CPlusCoeff) (ha : a.inZ = true) :
+    a = .zero ∨ a = .one := by
+  cases a <;> simp [CPlusCoeff.inZ] at ha ⊢
+
+private lemma allZ_no_two_ones (code : PG4Index → CPlusCoeff)
+    (hZ : ∀ p, (code p).inZ = true)
+    (hline : ∀ r s, r ≠ s →
+      (∑ p ∈ pg4LinePoints r s, (code p).value) = 0 ∨
+      (∑ p ∈ pg4LinePoints r s, (code p).value) = 1)
+    {p q : PG4Index} (hpq : p ≠ q) :
+    ¬(code p = .one ∧ code q = .one) := by
+  rintro ⟨hp, hq⟩
+  obtain ⟨L, hpL, hqL⟩ := canonicalBlockingGeometry.pairLine p q hpq
+  obtain ⟨a, b, d, hab, had, hbd, hL⟩ := Finset.card_eq_three.mp L.card
+  have hsum := hline L.1.1 L.1.2 L.2
+  rw [hL] at hpL hqL hsum
+  have hno := cplus_line_atMostOne_one (code a) (code b) (code d)
+    (hZ a) (hZ b) (hZ d) (by simpa [hab, had, hbd] using hsum)
+  simp [hab, had, hbd] at hpL hqL
+  rcases hpL with rfl | rfl | rfl <;>
+    rcases hqL with rfl | rfl | rfl <;> simp_all
+
+theorem allZCodeClassification : AllZCodeClassification := by
+  intro code hZ hline
+  by_cases hone : ∃ p, code p = .one
+  · obtain ⟨p₀, hp₀⟩ := hone
+    right; left
+    refine ⟨p₀, by simp [hp₀, CPlusCoeff.value], ?_⟩
+    intro p hp
+    rcases cplusCoeff_eq_zero_or_one (code p) (hZ p) with hz | ho
+    · simp [hz, CPlusCoeff.value]
+    · exact False.elim (allZ_no_two_ones code hZ hline hp ⟨ho, hp₀⟩)
+  · left
+    intro p
+    rcases cplusCoeff_eq_zero_or_one (code p) (hZ p) with hz | ho
+    · simp [hz, CPlusCoeff.value]
+    · exact False.elim (hone ⟨p, ho⟩)
 
 abbrev V4 := Fin 4 → ZMod 2
 abbrev Point4 := GrassmannDegreeOne.Point (ZMod 2) V4

@@ -219,6 +219,23 @@ def CPlusLineOneForcesNegHalfProperty : Prop := ∀ a b c : CPlusCoeff,
       a.value + b.value + c.value = 1) →
     a = .negHalf ∨ b = .negHalf ∨ c = .negHalf
 
+/-- The two remaining symbolic cases after the global `Z`-set dichotomy. -/
+def AllZCodeClassification : Prop :=
+  ∀ code : PG4Index → CPlusCoeff,
+    (∀ p, (code p).inZ = true) →
+    (∀ r s, r ≠ s →
+      (∑ p ∈ pg4LinePoints r s, (code p).value) = 0 ∨
+      (∑ p ∈ pg4LinePoints r s, (code p).value) = 1) →
+    IsCPlusPattern fun p ↦ (code p).value
+
+def PlaneZCodeClassification : Prop :=
+  ∀ code : PG4Index → CPlusCoeff, ∀ H,
+    (∀ p, (code p).inZ = pg4Incident p H) →
+    (∀ r s, r ≠ s →
+      (∑ p ∈ pg4LinePoints r s, (code p).value) = 0 ∨
+      (∑ p ∈ pg4LinePoints r s, (code p).value) = 1) →
+    IsCPlusPattern fun p ↦ (code p).value
+
 theorem cplus_line_z_count : CPlusLineZCountProperty := by
   native_decide
 
@@ -226,6 +243,19 @@ theorem cplus_line_atMostOne_one : CPlusLineAtMostOneProperty := by
   native_decide
 
 theorem cplus_line_one_forces_negHalf : CPlusLineOneForcesNegHalfProperty := by
+  native_decide
+
+/-! The remaining finite checks are color-independent incidence witnesses.
+They are stated separately so each certificate is small and reusable by the
+symbolic closure proof in `Binary.lean`. -/
+
+theorem pair_mem_line : PairMemLineProperty := by
+  native_decide
+
+theorem line_meets_plane : LineMeetsPlaneProperty := by
+  native_decide
+
+theorem line_in_plane_of_pair : LineInPlaneOfPairProperty := by
   native_decide
 
 
