@@ -20,6 +20,7 @@ open scoped LinearAlgebra.Projectivization
 noncomputable section
 
 local instance : Fintype (Point F3 Vec) := Fintype.ofFinite (Point F3 Vec)
+local instance : DecidableEq (Point F3 Vec) := Classical.decEq _
 
 /-- The intrinsic two-subspace spanned by an executable line basis. -/
 def lineOfBasis (u v : Vec) (h : Independent u v) : Grassmannian F3 Vec 2 :=
@@ -76,8 +77,9 @@ theorem exists_independent_span_eq (W : Grassmannian F3 Vec 2) :
     let xW : W.1 := ⟨x, hx⟩
     apply Submodule.mem_span_pair.mpr
     refine ⟨b.repr xW 0, b.repr xW 1, ?_⟩
-    have hb := congrArg Subtype.val (b.sum_repr xW)
-    simpa [u, v, Fin.sum_univ_two] using hb
+    have hb : (b.repr xW 0) • b 0 + (b.repr xW 1) • b 1 = xW := by
+      simpa only [Fin.sum_univ_two] using b.sum_repr xW
+    exact congrArg Subtype.val hb
   · intro hx
     rcases Submodule.mem_span_pair.mp hx with ⟨a, c, hac⟩
     rw [← hac]
@@ -199,7 +201,7 @@ private theorem linePoint_injective (u v : Vec) (h : Independent u v) :
   have ht0 : t ≠ 0 := by
     intro ht0
     apply lineVector_ne u v h i
-    simpa [ht0] using ht
+    simpa [ht0] using ht.symm
   apply lineCoords_projectively_injective i j t ht0
   apply h.combo_injective
   simpa [lineVector, smul_add, smul_smul] using ht
@@ -208,6 +210,8 @@ private theorem mem_line_iff_mem_image (u v : Vec) (h : Independent u v)
     (p : Point F3 Vec) :
     p.submodule ≤ (lineOfBasis u v h).1 ↔
       p ∈ Finset.univ.image (linePoint u v h) := by
+  change p.submodule ≤ Submodule.span F3 ({u, v} : Set Vec) ↔
+    p ∈ Finset.univ.image (linePoint u v h)
   rw [mem_span_pair_iff_four_points u v h]
   simp only [Finset.mem_image, Finset.mem_univ, true_and]
   constructor
@@ -247,7 +251,7 @@ theorem IntrinsicLineSumBridge :
   have hmem (p : Point F3 Vec) :
       p.submodule ≤ (lineOfBasis u v h).1 ↔ p ∈ S :=
     mem_line_iff_mem_image u v h p
-  simp only [intrinsicValue, pointIndicator, mul_ite, mul_one, mul_zero]
+  simp only [intrinsicValue, pointIndicator, memSubspace, mul_ite, mul_one, mul_zero]
   simp_rw [hmem]
   rw [← Finset.sum_filter]
   have hfilter : Finset.univ.filter (fun p : Point F3 Vec ↦ p ∈ S) = S := by
@@ -258,7 +262,6 @@ theorem IntrinsicLineSumBridge :
   simp only [Fin.sum_univ_four]
   simp [linePoint, lineVector_zero, lineVector_one, lineVector_two, lineVector_three,
     projectiveCoefficientReal, value]
-  norm_num
 
 /-- Every intrinsic two-subspace is represented by an executable line basis, and
 the two evaluations agree. -/
@@ -297,6 +300,7 @@ theorem pointIndicator_lineOfBasis (p : Point F3 Vec) (u v : Vec)
     (h : Independent u v) :
     pointIndicator F3 Vec p (lineOfBasis u v h) =
       (pointValue p.rep u v : ℝ) := by
+  classical
   have hiff : p.submodule ≤ Submodule.span F3 ({u, v} : Set Vec) ↔
       MemSpan p.rep u v := by
     constructor
@@ -312,8 +316,11 @@ theorem pointIndicator_lineOfBasis (p : Point F3 Vec) (u v : Vec)
       simp only [Set.singleton_subset_iff]
       apply Submodule.mem_span_pair.mpr
       exact ⟨a, b, hab.symm⟩
-  unfold pointIndicator pointValue
-  simp [hiff]
+  by_cases hm : MemSpan p.rep u v
+  · simp [pointIndicator, memSubspace, pointValue, lineOfBasis, hm, hiff.mpr hm]
+  · have hn : ¬p.submodule ≤ Submodule.span F3 ({u, v} : Set Vec) :=
+      fun hp ↦ hm (hiff.mp hp)
+    simp [pointIndicator, memSubspace, pointValue, lineOfBasis, hm, hn]
 
 theorem intrinsicDualValue_lineOfBasis (r : Point F3 Vec) (u v : Vec)
     (h : Independent u v) :
@@ -321,15 +328,16 @@ theorem intrinsicDualValue_lineOfBasis (r : Point F3 Vec) (u v : Vec)
       (dualValue r.rep u v : ℝ) := by
   classical
   have hiff :
-      (∀ x : (lineOfBasis u v h).1, dot x.1 r.rep = 0) ↔
+      (∀ x : Vec, x ∈ (lineOfBasis u v h).1 → dot x r.rep = 0) ↔
         dot u r.rep = 0 ∧ dot v r.rep = 0 := by
     constructor
     · intro hall
       constructor
-      · apply hall ⟨u, Submodule.subset_span (by simp)⟩
-      · apply hall ⟨v, Submodule.subset_span (by simp)⟩
-    · rintro ⟨hu, hv⟩ ⟨x, hx⟩
+      · exact hall u (Submodule.subset_span (by simp))
+      · exact hall v (Submodule.subset_span (by simp))
+    · rintro ⟨hu, hv⟩ x hx
       rcases Submodule.mem_span_pair.mp hx with ⟨a, b, hab⟩
+      change dot x r.rep = 0
       rw [← hab]
       have hdot : dot (a • u + b • v) r.rep =
           a * dot u r.rep + b * dot v r.rep := by
@@ -338,7 +346,9 @@ theorem intrinsicDualValue_lineOfBasis (r : Point F3 Vec) (u v : Vec)
       rw [hdot, hu, hv]
       simp
   unfold intrinsicDualValue dualValue
-  simp [hiff]
+  by_cases ho : dot u r.rep = 0 ∧ dot v r.rep = 0
+  · simp [hiff, ho]
+  · simp [hiff, ho]
 
 /-- The paper's eight trivial families, stated directly for functions on the
 intrinsic Grassmannian. -/
@@ -358,8 +368,8 @@ def IntrinsicIsTrivial (f : Grassmannian F3 Vec 2 → ℝ) : Prop :=
 corresponding executable trivial function. -/
 theorem IntrinsicTrivialityBridge :
     IntrinsicIsTrivial intrinsicValue → IsTrivial value := by
-  rintro hzero | hone | ⟨p, hp⟩ | ⟨p, hp⟩ | ⟨r, hr⟩ | ⟨r, hr⟩ |
-    ⟨p, r, hpr, hsum⟩ | ⟨p, r, hpr, hsum⟩
+  intro h
+  rcases h with hzero | hone | hpoint | hpointc | hdual | hdualc | hsum | hsumc
   · left
     intro u v huv
     have hreal : (value u v : ℝ) = 0 := calc
@@ -373,6 +383,7 @@ theorem IntrinsicTrivialityBridge :
       _ = 1 := by simpa using congrFun hone (lineOfBasis u v huv)
     exact_mod_cast hreal
   · right; right; left
+    rcases hpoint with ⟨p, hp⟩
     exact ⟨p.rep, p.rep_nonzero, by
       intro u v huv
       have hreal : (value u v : ℝ) = (pointValue p.rep u v : ℝ) := calc
@@ -382,6 +393,7 @@ theorem IntrinsicTrivialityBridge :
         _ = _ := pointIndicator_lineOfBasis p u v huv
       exact_mod_cast hreal⟩
   · right; right; right; left
+    rcases hpointc with ⟨p, hp⟩
     exact ⟨p.rep, p.rep_nonzero, by
       intro u v huv
       have hreal : (value u v : ℝ) = 1 - (pointValue p.rep u v : ℝ) := calc
@@ -391,6 +403,7 @@ theorem IntrinsicTrivialityBridge :
         _ = _ := by rw [pointIndicator_lineOfBasis]
       exact_mod_cast hreal⟩
   · right; right; right; right; left
+    rcases hdual with ⟨r, hr⟩
     exact ⟨r.rep, r.rep_nonzero, by
       intro u v huv
       have hreal : (value u v : ℝ) = (dualValue r.rep u v : ℝ) := calc
@@ -400,6 +413,7 @@ theorem IntrinsicTrivialityBridge :
         _ = _ := intrinsicDualValue_lineOfBasis r u v huv
       exact_mod_cast hreal⟩
   · right; right; right; right; right; left
+    rcases hdualc with ⟨r, hr⟩
     exact ⟨r.rep, r.rep_nonzero, by
       intro u v huv
       have hreal : (value u v : ℝ) = 1 - (dualValue r.rep u v : ℝ) := calc
@@ -409,6 +423,7 @@ theorem IntrinsicTrivialityBridge :
         _ = _ := by rw [intrinsicDualValue_lineOfBasis]
       exact_mod_cast hreal⟩
   · right; right; right; right; right; right; left
+    rcases hsum with ⟨p, r, hpr, hsum⟩
     exact ⟨p.rep, r.rep, p.rep_nonzero, r.rep_nonzero, hpr, by
       intro u v huv
       have hreal : (value u v : ℝ) =
@@ -420,6 +435,7 @@ theorem IntrinsicTrivialityBridge :
         _ = _ := by rw [pointIndicator_lineOfBasis, intrinsicDualValue_lineOfBasis]
       exact_mod_cast hreal⟩
   · right; right; right; right; right; right; right
+    rcases hsumc with ⟨p, r, hpr, hsum⟩
     exact ⟨p.rep, r.rep, p.rep_nonzero, r.rep_nonzero, hpr, by
       intro u v huv
       have hreal : (value u v : ℝ) =
