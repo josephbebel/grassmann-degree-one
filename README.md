@@ -19,6 +19,8 @@ The root library currently exposes compiler-verified formalizations of:
 
 - the Johnson-scheme classification (Theorem A.1);
 - affine Ramsey from multidimensional Hales--Jewett;
+- transport of affine Ramsey into arbitrary sufficiently large
+  finite-dimensional reference spaces;
 - projective-point Ramsey via a layered affine construction and pigeonhole;
 - the intrinsic nontrivial Boolean degree-one function on `J₃(4,2)`;
 - Proposition 5.1: degree-one triviality of `J₂(4,2)`, including intrinsic
