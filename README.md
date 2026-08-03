@@ -19,13 +19,15 @@ The root library currently exposes compiler-verified formalizations of:
 
 - the Johnson-scheme classification (Theorem A.1);
 - affine Ramsey from multidimensional Hales--Jewett;
+- projective-point Ramsey via a layered affine construction and pigeonhole;
 - the intrinsic nontrivial Boolean degree-one function on `J₃(4,2)`;
+- the finite and symbolic coefficient classification for `J₂(4,2)`;
 - restriction/complementation infrastructure; and
 - connectivity of the Grassmann graph and the two induced graphs used for
   restriction propagation.
 
-The binary base case, the affine-to-projective Ramsey reduction, and the final
-restriction propagation to the main theorem are under active formalization.
+The intrinsic binary chart/coefficient transport and the final compatibility
+and uniqueness steps in the restriction proof are under active formalization.
 
 ## Building
 
