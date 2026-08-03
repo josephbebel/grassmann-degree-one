@@ -21,6 +21,8 @@ The root library currently exposes compiler-verified formalizations of:
 - affine Ramsey from multidimensional Hales--Jewett;
 - transport of affine Ramsey into arbitrary sufficiently large
   finite-dimensional reference spaces;
+- compatible finite iteration of affine Ramsey across a prescribed list of
+  nonzero scalar layers;
 - projective-point Ramsey via a layered affine construction and pigeonhole;
 - the intrinsic nontrivial Boolean degree-one function on `J₃(4,2)`;
 - Proposition 5.1: degree-one triviality of `J₂(4,2)`, including intrinsic
@@ -52,19 +54,23 @@ The root library currently exposes compiler-verified formalizations of:
 - the finite-field boundary input to coordinate restriction Step 3, leaving
   ambient marker gluing as its only hypothesis; and
 - formal reductions of four-value coefficient isolation and global
-  line/plane type propagation to their precise remaining local hypotheses.
+  line/plane type propagation to their precise remaining local hypotheses;
+- the reflected-palette coprimality and endpoint argument, reducing line
+  no-mixing to one cleared-denominator sum identity; and
+- projective-point indicator injectivity and same-polarity marker uniqueness
+  for pure point and pure complemented-point presentations.
 
 The remaining main-theorem work is concentrated in explicit geometric and
 post-Ramsey steps:
 
 - adjacent-container marker identification and reconstruction from a
   propagated point or covector in restriction Step 3 (in particular,
-  same-polarity marker uniqueness on the common intersection);
-- the repeated affine-Ramsey construction of an isolating line through every
-  projective point; and
-- exclusion of a mixed `C₊`/`C₋` pair inside each projective line or plane,
-  after which the verified local-to-global bridge and Grassmann connectivity
-  supply the global type.
+  same-polarity uniqueness for mixed point--hyperplane markers on the common
+  intersection);
+- connecting the verified iterated affine-layer theorem to quantized
+  projective coefficients and the final isolating-line chart; and
+- finite-sum bookkeeping deriving the reflected-palette cleared-denominator
+  identity from Boolean line sums.
 
 ## Building
 
