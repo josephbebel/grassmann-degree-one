@@ -25,6 +25,8 @@ The root library currently exposes compiler-verified formalizations of:
   nonzero scalar layers;
 - coefficient-palette instantiation of that iteration, producing homogeneous
   layers for every nonzero field scalar;
+- the final affine zero-layer refinement, yielding both homogeneity clauses
+  used by the paper's coefficient-isolation argument;
 - projective-point Ramsey via a layered affine construction and pigeonhole;
 - the intrinsic nontrivial Boolean degree-one function on `J₃(4,2)`;
 - Proposition 5.1: degree-one triviality of `J₂(4,2)`, including intrinsic
@@ -61,7 +63,12 @@ The root library currently exposes compiler-verified formalizations of:
   no-mixing to Boolean rational line sums, including the cleared-denominator
   finite-sum calculation; and
 - projective-point indicator injectivity and same-polarity marker uniqueness
-  for pure point and pure complemented-point presentations.
+  for pure point and pure complemented-point presentations;
+- projective-covector indicator injectivity and covector recovery for mixed
+  forms after their point parameter is known; and
+- the Step 2 reduction from the six line patterns to a zero/one projective
+  locus of codimension at most one, conditional on two standard projective
+  realization principles.
 
 The remaining main-theorem work is concentrated in explicit geometric and
 post-Ramsey steps:

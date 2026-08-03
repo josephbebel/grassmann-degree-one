@@ -1,4 +1,5 @@
 import GrassmannDegreeOne.PurePointMarkerSamePolarity
+import GrassmannDegreeOne.CovectorIndicatorInjectivity
 
 /-!
 # Recovering the point parameter of mixed forms
@@ -177,5 +178,43 @@ theorem canonicalPointMarker_eq_of_pointHyperplaneComplement_evaluationsEqual
       hrealize p q r s hpr hqs heval
   subst q
   rfl
+
+/-- Once the point parameters of two negative mixed forms agree, cancellation
+and hyperplane-indicator injectivity recover the covector parameter. -/
+theorem covector_eq_of_pointHyperplane_evaluationsEqual_of_point_eq
+    {M : Type*} [AddCommGroup M] [Module K M] [FiniteDimensional K M]
+    {k : ℕ} (p q : Point K M) (r s : Covector K M)
+    (hpr : ¬Incident K M p r) (hqs : ¬Incident K M q s)
+    (hpq : p = q) (h1k : 1 ≤ k)
+    (hkM : k + 1 ≤ Module.finrank K M)
+    (heval : TrivialForm.EvaluationsEqual K M
+      (.pointHyperplane p r hpr : TrivialForm K M k)
+      (.pointHyperplane q s hqs)) :
+    r = s := by
+  subst q
+  apply covector_eq_of_hyperplaneIndicator_eq K r s h1k hkM
+  intro W
+  have h := heval W
+  simp only [TrivialForm.eval] at h
+  linarith
+
+/-- The identical cancellation recovers covectors for positive complemented
+mixed forms. -/
+theorem covector_eq_of_pointHyperplaneComplement_evaluationsEqual_of_point_eq
+    {M : Type*} [AddCommGroup M] [Module K M] [FiniteDimensional K M]
+    {k : ℕ} (p q : Point K M) (r s : Covector K M)
+    (hpr : ¬Incident K M p r) (hqs : ¬Incident K M q s)
+    (hpq : p = q) (h1k : 1 ≤ k)
+    (hkM : k + 1 ≤ Module.finrank K M)
+    (heval : TrivialForm.EvaluationsEqual K M
+      (.pointHyperplaneComplement p r hpr : TrivialForm K M k)
+      (.pointHyperplaneComplement q s hqs)) :
+    r = s := by
+  subst q
+  apply covector_eq_of_hyperplaneIndicator_eq K r s h1k hkM
+  intro W
+  have h := heval W
+  simp only [TrivialForm.eval] at h
+  linarith
 
 end GrassmannDegreeOne
