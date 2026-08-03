@@ -1,6 +1,10 @@
 import GrassmannDegreeOne.ProjectiveRamsey
 import GrassmannDegreeOne.Restriction
 import Mathlib.Data.Finite.Set
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
 /-!
 # Plane coefficient quantization over a finite field
@@ -22,7 +26,7 @@ and Ramsey interface below are field-independent packaging.
 
 namespace GrassmannDegreeOne.GeneralQ
 
-open scoped LinearAlgebra.Projectivization
+open scoped BigOperators LinearAlgebra.Projectivization
 
 variable (K : Type*) [Field K] [Finite K]
 variable (U : Type*) [AddCommGroup U] [Module K U]
@@ -90,6 +94,244 @@ structure PlaneIncidenceBasis [Fintype (Point K U)]
     (c d : Point K U → ℝ),
     IsCoefficientExpansion K U g c →
       IsCoefficientExpansion K U g d → c = d
+
+/-- The `0`/`1` incidence value between a projective point and a projective
+line in a three-dimensional vector space. -/
+noncomputable def planeIncidenceValue (p : Point K U)
+    (L : Grassmannian K U 2) : ℝ :=
+  if memSubspace K U p L.1 then 1 else 0
+
+/-- The four projective-plane design counts needed to invert the incidence
+matrix.  They are stated as real sums so the subsequent inversion proof is
+pure algebra; a geometric module can discharge them from cardinality lemmas.
+
+The first two incidence fields say that every point is on `q+1` lines and
+two distinct points determine one line.  The final field says that two
+distinct lines meet in one point.  The remaining design count, that every
+line contains `q+1` points, is proved below directly from projectivization
+cardinality. -/
+structure ProjectivePlaneDesignLaws [Fintype (Point K U)]
+    [Fintype (Grassmannian K U 2)] : Prop where
+  dimension : Module.finrank K U = 3
+  linesThroughPoint : ∀ p : Point K U,
+    (∑ L : Grassmannian K U 2, planeIncidenceValue K U p L) =
+      (Nat.card K : ℝ) + 1
+  lineThroughPair : ∀ p q : Point K U, p ≠ q →
+    (∑ L : Grassmannian K U 2,
+      planeIncidenceValue K U p L * planeIncidenceValue K U q L) = 1
+  pointOnPair : ∀ L M : Grassmannian K U 2, L ≠ M →
+    (∑ p : Point K U,
+      planeIncidenceValue K U p L * planeIncidenceValue K U p M) = 1
+
+/-- The inverse-incidence weight: `1/(q+1)` on an incident pair and
+`-1/(q(q+1))` off it, written affinely in the `0`/`1` incidence value. -/
+noncomputable def planeInverseWeight (p : Point K U)
+    (L : Grassmannian K U 2) : ℝ :=
+  let q : ℝ := Nat.card K
+  let a := 1 / (q + 1)
+  let b := -(1 / (q * (q + 1)))
+  b + (a - b) * planeIncidenceValue K U p L
+
+namespace ProjectivePlaneDesignLaws
+
+variable [Fintype (Point K U)] [Fintype (Grassmannian K U 2)]
+
+noncomputable local instance : DecidableEq (Point K U) := Classical.decEq _
+noncomputable local instance : DecidableEq (Grassmannian K U 2) := Classical.decEq _
+
+private theorem sum_prop_indicator_eq_card_subtype
+    {A : Type*} [Fintype A] (P : A → Prop) [DecidablePred P] :
+    (∑ a : A, if P a then (1 : ℝ) else 0) = Fintype.card {a // P a} := by
+  classical
+  norm_cast
+  simp [Fintype.card_subtype]
+
+/-- A projective line contains exactly `q+1` projective points.  This is the
+one design law that follows immediately by identifying its contained ambient
+points with the projectivization of its underlying two-dimensional space. -/
+theorem pointsOnLine (D : ProjectivePlaneDesignLaws K U)
+    (L : Grassmannian K U 2) :
+    (∑ p : Point K U, planeIncidenceValue K U p L) =
+      (Nat.card K : ℝ) + 1 := by
+  classical
+  simp only [planeIncidenceValue]
+  rw [sum_prop_indicator_eq_card_subtype]
+  change (Fintype.card (Restriction.ContainedPoint L.1) : ℝ) = _
+  norm_cast
+  rw [← Nat.card_eq_fintype_card,
+    Nat.card_congr (Restriction.pointEquivContained L.1).symm,
+    Projectivization.card_of_finrank_two K L.1 L.2]
+
+/-- The design counts give a left inverse indexed by projective points. -/
+theorem point_inverse_matrix (D : ProjectivePlaneDesignLaws K U)
+    (p q : Point K U) :
+    (∑ L : Grassmannian K U 2,
+      planeInverseWeight K U p L * planeIncidenceValue K U q L) =
+        if p = q then 1 else 0 := by
+  classical
+  have hq : (Nat.card K : ℝ) ≠ 0 :=
+    Nat.cast_ne_zero.mpr
+      (Nat.card_ne_zero.mpr ⟨inferInstance, inferInstance⟩)
+  have hq1 : (Nat.card K : ℝ) + 1 ≠ 0 := by positivity
+  calc
+    (∑ L : Grassmannian K U 2,
+        planeInverseWeight K U p L * planeIncidenceValue K U q L) =
+        -(1 / ((Nat.card K : ℝ) * ((Nat.card K : ℝ) + 1))) *
+            (∑ L, planeIncidenceValue K U q L) +
+          (1 / ((Nat.card K : ℝ) + 1) -
+              -(1 / ((Nat.card K : ℝ) * ((Nat.card K : ℝ) + 1)))) *
+            (∑ L, planeIncidenceValue K U p L *
+              planeIncidenceValue K U q L) := by
+      rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+      apply Finset.sum_congr rfl
+      intro L _
+      simp only [planeInverseWeight]
+      ring
+    _ = if p = q then 1 else 0 := by
+      by_cases hpq : p = q
+      · subst q
+        rw [if_pos rfl, D.linesThroughPoint]
+        have hsq : (∑ L : Grassmannian K U 2,
+            planeIncidenceValue K U p L * planeIncidenceValue K U p L) =
+              (∑ L : Grassmannian K U 2,
+                planeIncidenceValue K U p L) := by
+          apply Finset.sum_congr rfl
+          intro L _
+          unfold planeIncidenceValue
+          split <;> norm_num
+        rw [hsq, D.linesThroughPoint]
+        field_simp [hq, hq1]
+        <;> ring
+      · rw [if_neg hpq, D.linesThroughPoint, D.lineThroughPair p q hpq]
+        field_simp [hq, hq1]
+        <;> ring
+
+/-- Dually, the same weights give a right inverse indexed by lines. -/
+theorem line_inverse_matrix (D : ProjectivePlaneDesignLaws K U)
+    (L M : Grassmannian K U 2) :
+    (∑ p : Point K U,
+      planeIncidenceValue K U p L * planeInverseWeight K U p M) =
+        if L = M then 1 else 0 := by
+  classical
+  have hq : (Nat.card K : ℝ) ≠ 0 :=
+    Nat.cast_ne_zero.mpr
+      (Nat.card_ne_zero.mpr ⟨inferInstance, inferInstance⟩)
+  have hq1 : (Nat.card K : ℝ) + 1 ≠ 0 := by positivity
+  calc
+    (∑ p : Point K U,
+        planeIncidenceValue K U p L * planeInverseWeight K U p M) =
+        -(1 / ((Nat.card K : ℝ) * ((Nat.card K : ℝ) + 1))) *
+            (∑ p, planeIncidenceValue K U p L) +
+          (1 / ((Nat.card K : ℝ) + 1) -
+              -(1 / ((Nat.card K : ℝ) * ((Nat.card K : ℝ) + 1)))) *
+            (∑ p, planeIncidenceValue K U p L *
+              planeIncidenceValue K U p M) := by
+      rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+      apply Finset.sum_congr rfl
+      intro p _
+      simp only [planeInverseWeight]
+      ring
+    _ = if L = M then 1 else 0 := by
+      by_cases hLM : L = M
+      · subst M
+        rw [if_pos rfl, D.pointsOnLine]
+        have hsq : (∑ p : Point K U,
+            planeIncidenceValue K U p L * planeIncidenceValue K U p L) =
+              (∑ p : Point K U, planeIncidenceValue K U p L) := by
+          apply Finset.sum_congr rfl
+          intro p _
+          unfold planeIncidenceValue
+          split <;> norm_num
+        rw [hsq, D.pointsOnLine]
+        field_simp [hq, hq1]
+        <;> ring
+      · rw [if_neg hLM, D.pointsOnLine, D.pointOnPair L M hLM]
+        field_simp [hq, hq1]
+        <;> ring
+
+/-- Explicit coefficients obtained by applying the inverse incidence
+matrix to a function on projective lines. -/
+noncomputable def inverseCoefficient (D : ProjectivePlaneDesignLaws K U)
+    (g : Grassmannian K U 2 → ℝ) (p : Point K U) : ℝ :=
+  ∑ L, planeInverseWeight K U p L * g L
+
+theorem inverseCoefficient_expansion (D : ProjectivePlaneDesignLaws K U)
+    (g : Grassmannian K U 2 → ℝ) :
+    IsCoefficientExpansion K U g (inverseCoefficient K U D g) := by
+  classical
+  intro L
+  change g L = ∑ p, (∑ M, planeInverseWeight K U p M * g M) *
+    planeIncidenceValue K U p L
+  symm
+  simp_rw [Finset.sum_mul]
+  rw [Finset.sum_comm]
+  calc
+    (∑ M : Grassmannian K U 2,
+        ∑ p : Point K U,
+          (planeInverseWeight K U p M * g M) *
+            planeIncidenceValue K U p L) =
+        ∑ M : Grassmannian K U 2,
+          (∑ p : Point K U,
+            planeIncidenceValue K U p L * planeInverseWeight K U p M) *
+              g M := by
+      apply Finset.sum_congr rfl
+      intro M _
+      rw [Finset.sum_mul]
+      apply Finset.sum_congr rfl
+      intro p _
+      ring
+    _ = ∑ M : Grassmannian K U 2, (if L = M then 1 else 0) * g M := by
+      apply Finset.sum_congr rfl
+      intro M _
+      rw [line_inverse_matrix K U D L M]
+    _ = g L := by simp
+
+/-- Applying the left inverse recovers every coefficient in any expansion. -/
+theorem coefficient_eq_inverseCoefficient
+    (D : ProjectivePlaneDesignLaws K U)
+    (g : Grassmannian K U 2 → ℝ) (c : Point K U → ℝ)
+    (hc : IsCoefficientExpansion K U g c) (p : Point K U) :
+    c p = inverseCoefficient K U D g p := by
+  classical
+  calc
+    c p = ∑ q : Point K U, (if p = q then 1 else 0) * c q := by simp
+    _ = ∑ q : Point K U,
+        (∑ L : Grassmannian K U 2,
+          planeInverseWeight K U p L * planeIncidenceValue K U q L) * c q := by
+      apply Finset.sum_congr rfl
+      intro q _
+      rw [point_inverse_matrix K U D p q]
+    _ = ∑ L : Grassmannian K U 2,
+        planeInverseWeight K U p L *
+          (∑ q : Point K U, c q * planeIncidenceValue K U q L) := by
+      simp_rw [Finset.sum_mul, Finset.mul_sum]
+      rw [Finset.sum_comm]
+      apply Finset.sum_congr rfl
+      intro L _
+      apply Finset.sum_congr rfl
+      intro q _
+      ring
+    _ = inverseCoefficient K U D g p := by
+      unfold inverseCoefficient
+      apply Finset.sum_congr rfl
+      intro L _
+      have hline :
+          (∑ q : Point K U, c q * planeIncidenceValue K U q L) = g L := by
+        simpa [planeIncidenceValue, pointIndicator] using (hc L).symm
+      rw [hline]
+
+/-- The four design counts construct the plane incidence basis. -/
+theorem planeIncidenceBasis (D : ProjectivePlaneDesignLaws K U) :
+    PlaneIncidenceBasis K U where
+  dimension := D.dimension
+  existsExpansion g := ⟨inverseCoefficient K U D g,
+    inverseCoefficient_expansion K U D g⟩
+  coefficientUnique g c d hc hd := by
+    funext p
+    exact (coefficient_eq_inverseCoefficient K U D g c hc p).trans
+      (coefficient_eq_inverseCoefficient K U D g d hd p).symm
+
+end ProjectivePlaneDesignLaws
 
 namespace PlaneIncidenceBasis
 
