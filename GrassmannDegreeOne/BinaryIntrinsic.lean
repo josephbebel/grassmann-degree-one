@@ -59,6 +59,92 @@ structure ChartTransportLaws (chart : PG4Chart) : Prop where
       if pg4Incident q (chart.planeEquiv H) then (0 : ℝ) else 1 / 2) =
       1 - hyperplaneIndicator H L
 
+private theorem line_le_plane_of_chart (chart : PG4Chart)
+    (L : Line4) (H : Plane4)
+    (hall : ∀ q ∈ (chart.lineEquiv L).points,
+      pg4Incident q (chart.planeEquiv H) = true) : L.1 ≤ H.1 := by
+  intro x hxL
+  by_cases hx : x = 0
+  · simpa [hx]
+  · let p : Point4 := Projectivization.mk (ZMod 2) x hx
+    have hpL : GrassmannDegreeOne.memSubspace (ZMod 2) V4 p L.1 := by
+      rw [GrassmannDegreeOne.memSubspace, Projectivization.submodule_mk,
+        Submodule.span_singleton_le_iff_mem]
+      exact hxL
+    have hpEncoded : chart.pointEquiv p ∈ (chart.lineEquiv L).points :=
+      (chart.point_mem_line p L).mp hpL
+    have hpH : GrassmannDegreeOne.memSubspace (ZMod 2) V4 p H.1 :=
+      (chart.point_mem_plane p H).mpr (hall _ hpEncoded)
+    rw [GrassmannDegreeOne.memSubspace, Projectivization.submodule_mk,
+      Submodule.span_singleton_le_iff_mem] at hpH
+    exact hpH
+
+/-- Incidence preservation already forces the two elementary line-sum laws;
+no additional finite certificate is needed once a `PG4Chart` is available. -/
+theorem chartTransportLaws (chart : PG4Chart) : ChartTransportLaws chart := by
+  classical
+  constructor
+  · intro p L
+    by_cases hp : GrassmannDegreeOne.memSubspace (ZMod 2) V4 p L.1
+    · have hp' : chart.pointEquiv p ∈ (chart.lineEquiv L).points :=
+        (chart.point_mem_line p L).mp hp
+      simp [GrassmannDegreeOne.pointIndicator, hp, hp']
+    · have hp' : chart.pointEquiv p ∉ (chart.lineEquiv L).points :=
+        fun h ↦ hp ((chart.point_mem_line p L).mpr h)
+      simp [GrassmannDegreeOne.pointIndicator, hp, hp']
+  · intro H L
+    let E := chart.lineEquiv L
+    let h := chart.planeEquiv H
+    by_cases hLH : L.1 ≤ H.1
+    · have hall : ∀ q ∈ E.points, pg4Incident q h = true := by
+        intro q hq
+        let p : Point4 := chart.pointEquiv.symm q
+        have hpL : GrassmannDegreeOne.memSubspace (ZMod 2) V4 p L.1 :=
+          (chart.point_mem_line p L).mpr (by simpa [E, p] using hq)
+        have hpH : GrassmannDegreeOne.memSubspace (ZMod 2) V4 p H.1 :=
+          hpL.trans hLH
+        simpa [h, p] using (chart.point_mem_plane p H).mp hpH
+      have hsum : (∑ q ∈ E.points,
+          if pg4Incident q h then (0 : ℝ) else 1 / 2) = 0 := by
+        apply Finset.sum_eq_zero
+        intro q hq
+        simp [hall q hq]
+      simpa [E, h, hyperplaneIndicator, hLH] using hsum
+    · obtain ⟨q, hqE, hqH⟩ := encoded_line_meets_plane E h
+      have hunique : ∀ x ∈ E.points, pg4Incident x h = true → x = q := by
+        intro x hxE hxH
+        by_contra hxq
+        have hall := encoded_line_in_plane_of_pair E h q x
+          (Ne.symm hxq) hqE hxE hqH hxH
+        exact hLH (line_le_plane_of_chart chart L H (by simpa [E, h] using hall))
+      obtain ⟨a, b, c, hab, hac, hbc, hE⟩ := Finset.card_eq_three.mp E.card
+      have hqabc : q = a ∨ q = b ∨ q = c := by
+        have hqE' : q ∈ E.points := by simpa using hqE
+        rw [hE] at hqE'
+        simpa using hqE'
+      rcases hqabc with rfl | rfl | rfl
+      · have hbH : pg4Incident b h = false := Bool.eq_false_of_not_eq_true fun hbH ↦
+          hab (hunique b (by simp [hE]) hbH).symm
+        have hcH : pg4Incident c h = false := Bool.eq_false_of_not_eq_true fun hcH ↦
+          hac (hunique c (by simp [hE]) hcH).symm
+        rw [hE]
+        dsimp [h] at hqH hbH hcH
+        norm_num [hyperplaneIndicator, hLH, hqH, hbH, hcH, hab, hac, hbc]
+      · have haH : pg4Incident a h = false := Bool.eq_false_of_not_eq_true fun haH ↦
+          hab (hunique a (by simp [hE]) haH)
+        have hcH : pg4Incident c h = false := Bool.eq_false_of_not_eq_true fun hcH ↦
+          hbc (hunique c (by simp [hE]) hcH).symm
+        rw [hE]
+        dsimp [h] at haH hqH hcH
+        norm_num [hyperplaneIndicator, hLH, haH, hqH, hcH, hab, hac, hbc]
+      · have haH : pg4Incident a h = false := Bool.eq_false_of_not_eq_true fun haH ↦
+          hac (hunique a (by simp [hE]) haH)
+        have hbH : pg4Incident b h = false := Bool.eq_false_of_not_eq_true fun hbH ↦
+          hbc (hunique b (by simp [hE]) hbH)
+        rw [hE]
+        dsimp [h] at haH hbH hqH
+        norm_num [hyperplaneIndicator, hLH, haH, hbH, hqH, hab, hac, hbc]
+
 /-- An intrinsic degree-one expansion after transporting its coefficients to
 the executable point chart.  The rationality of the coefficients is exactly
 what the Fano-plane coefficient formula will supply. -/

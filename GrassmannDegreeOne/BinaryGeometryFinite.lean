@@ -10,6 +10,37 @@ def EncodedLine.points (L : EncodedLine) : Finset PG4Index :=
 lemma EncodedLine.card (L : EncodedLine) : L.points.card = 3 :=
   pg4_line_card L.2
 
+/-- Numeric code used to choose one of the six ordered pairs of planes which
+encode the same geometric line. -/
+def EncodedLine.pairCode (L : EncodedLine) : Nat :=
+  L.1.1.val * 15 + L.1.2.val
+
+def EncodedLine.IsCanonical (L : EncodedLine) : Prop :=
+  ∀ M : EncodedLine, M.points = L.points → L.pairCode ≤ M.pairCode
+
+instance (L : EncodedLine) : Decidable L.IsCanonical := by
+  unfold EncodedLine.IsCanonical
+  infer_instance
+
+/-- The 35 geometric lines, rather than the 210 ordered pairs of distinct
+planes used conveniently by incidence witnesses. -/
+abbrev CanonicalEncodedLine := {L : EncodedLine // L.IsCanonical}
+
+def CanonicalEncodedLine.points (L : CanonicalEncodedLine) : Finset PG4Index :=
+  L.1.points
+
+lemma CanonicalEncodedLine.card (L : CanonicalEncodedLine) : L.points.card = 3 :=
+  L.1.card
+
+/-- Small certificate that canonicalization removes exactly the sixfold
+redundancy of the ordered-pair encoding. -/
+theorem canonicalEncodedLine_fintypeCard : Fintype.card CanonicalEncodedLine = 35 := by
+  native_decide
+
+theorem canonicalEncodedLine_natCard : Nat.card CanonicalEncodedLine = 35 := by
+  rw [Nat.card_eq_fintype_card]
+  exact canonicalEncodedLine_fintypeCard
+
 structure BlockingGeometry : Prop where
   lineAvoidingPoint : ∀ p, ∃ L : EncodedLine, p ∉ L.points
   skewLine : ∀ L : EncodedLine, ∃ M : EncodedLine, Disjoint L.points M.points

@@ -485,7 +485,7 @@ bridge required to transport the finite certificates to Proposition 5.1. -/
 structure PG4Chart where
   pointEquiv : Point4 ≃ PG4Index
   planeEquiv : Plane4 ≃ PG4Index
-  lineEquiv : Line4 ≃ EncodedLine
+  lineEquiv : Line4 ≃ CanonicalEncodedLine
   point_mem_line : ∀ p L,
     GrassmannDegreeOne.memSubspace (ZMod 2) V4 p L.1 ↔
       pointEquiv p ∈ (lineEquiv L).points
