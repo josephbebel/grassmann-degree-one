@@ -175,13 +175,14 @@ subspace.  The affine-Ramsey argument then gives the standard four-value
 conclusion, up to Boolean-complement polarity. -/
 theorem exists_eventualOrientedGlobalFourValues :
     ∃ N : ℕ,
-      letI := fintypePointOfFinite K (Fin N → K)
-      ∀ (f : Grassmannian K (Fin N → K) 2 → ℝ)
-        (c : Point K (Fin N → K) → ℝ),
-        IsBoolean K (Fin N → K) f →
-        IsCoefficientExpansion K (Fin N → K) f c →
-        (∀ q, InRealFourValues K (c q)) ∨
-          ∀ q, InRealFourValues K (reflectedRealCoefficient K c q) := by
+      4 ≤ N ∧
+        letI := fintypePointOfFinite K (Fin N → K)
+        ∀ (f : Grassmannian K (Fin N → K) 2 → ℝ)
+          (c : Point K (Fin N → K) → ℝ),
+          IsBoolean K (Fin N → K) f →
+          IsCoefficientExpansion K (Fin N → K) f c →
+          (∀ q, InRealFourValues K (c q)) ∨
+            ∀ q, InRealFourValues K (reflectedRealCoefficient K c q) := by
   classical
   let U₃ := Fin 3 → K
   letI : Fintype (Point K U₃) := fintypePointOfFinite K U₃
@@ -191,15 +192,24 @@ theorem exists_eventualOrientedGlobalFourValues :
     (Module.finrank_fin_fun K)
   obtain ⟨a, ha⟩ := exists_uniformOrientedGlobalFourValueDimensionBound
     K B
-  let m := max (a + 1) 3
+  let m := max (a + 1) 4
   have hm : 2 ≤ m := by
     dsimp [m]
     omega
   obtain ⟨N, hN⟩ :=
     HomogeneousReference.exists_homogeneousReferenceSubspace K m hm
-  refine ⟨N, ?_⟩
   letI : Fintype (Point K (Fin N → K)) :=
     fintypePointOfFinite K (Fin N → K)
+  have h3N : 4 ≤ N := by
+    obtain ⟨W, _d, hW, _hconstant, _hd⟩ :=
+      hN (fun _ => 0) (fun _ => 0) (fun _ => Or.inl rfl) (by
+        intro L
+        simp)
+    have hle := Submodule.finrank_le W
+    rw [hW, Module.finrank_fin_fun K] at hle
+    exact (le_max_right (a + 1) 4).trans hle
+  refine ⟨N, ?_, ?_⟩
+  · exact h3N
   intro f c hbool hc
   obtain ⟨W, d, hW, hconstant, hd⟩ := hN f c hbool hc
   have hmN : m ≤ N := by
@@ -208,14 +218,15 @@ theorem exists_eventualOrientedGlobalFourValues :
     exact hle
   have h3N : 3 ≤ Module.finrank K (Fin N → K) := by
     rw [Module.finrank_fin_fun K]
-    exact (le_max_right (a + 1) 3).trans hmN
+    exact (show 3 ≤ 4 by omega).trans
+      ((le_max_right (a + 1) 4).trans hmN)
   have hpalette : ∀ q : Point K (Fin N → K),
       c q ∈ PlaneCoefficientPalette K U₃ B := by
     exact PlanePaletteTransport.all_coefficients_mem_standardPlanePalette
       K h3N hbool hc
   have hdim : a + 1 ≤ Module.finrank K W := by
     rw [hW]
-    exact le_max_left (a + 1) 3
+    exact le_max_left (a + 1) 4
   exact ha (Fin N → K) W f c d hbool hc hpalette hconstant hd hdim
 
 end GrassmannDegreeOne.GeneralQ

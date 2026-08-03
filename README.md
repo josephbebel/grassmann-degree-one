@@ -33,7 +33,7 @@ The root library currently exposes compiler-verified formalizations of:
   binary charts, coefficient transport, plane-type propagation, the global
   counting exclusion, and `C₊`/`C₋` propagation;
 - the coordinate bridge from Proposition 5.1 to the general definition and
-  the arithmetic implication for all binary parameters, conditional only on
+  the unconditional implication for all admissible binary parameters via
   restriction Step 3 and DOT duality;
 - restriction/complementation infrastructure, uniqueness of trivial-form
   polarity, the complete eight-form restriction table, common-intersection
@@ -56,11 +56,14 @@ The root library currently exposes compiler-verified formalizations of:
 - ambient extension of local covectors and marker propagation across the
   fixed-point and nonvanishing graphs; and
 - exact local functional families, and projective covector families with
-  coherent scales, glue to one ambient functional/covector; and
-- the finite-field boundary input to coordinate restriction Step 3, leaving
-  ambient marker gluing as its only hypothesis; and
-- formal reductions of four-value coefficient isolation and global
-  line/plane type propagation to their precise remaining local hypotheses;
+  coherent scales, glue to one ambient functional/covector, with generic
+  graph-cocycle normalization and concrete adjacent-ratio extraction; the
+  final scalar-free implementation glues local covector kernels instead and
+  yields unconditional coordinate restriction Step 3; and
+- the finite-field boundary input and scalar-free ambient marker gluing that
+  together prove coordinate restriction Step 3 unconditionally; and
+- the complete four-value coefficient isolation and global line/plane type
+  propagation pipeline;
 - the reflected-palette coprimality and endpoint argument, reducing line
   no-mixing to Boolean rational line sums, including the cleared-denominator
   finite-sum calculation; and
@@ -100,15 +103,17 @@ The root library currently exposes compiler-verified formalizations of:
   exceptional outside coefficient `-(q-1)/q`; and
 - the complete coefficient-placement-to-trivial-form endpoint, including
   rational-to-real expansion identities and Boolean complementation, reducing
-  line-DOT only to construction of the packaged oriented line data.
+  to a warning-free coordinate line-DOT base theorem in dimension at least
+  four; and
+- reduction of propagated-point reconstruction to the fixed-point mixed
+  constructor case, with pure and mixed branches completed and combined into
+  the unconditional point-bearing marker-gluing law; and
+- the unconditional coordinate form of Theorem 1.2, combining eventual
+  line-DOT, scalar-free restriction Step 3, Grassmann duality, and the final
+  numerical reduction.
 
-The remaining main-theorem work is concentrated in explicit geometric and
-post-Ramsey steps:
-
-- adjacent-container marker identification and reconstruction from a
-  propagated point or covector in restriction Step 3; and
-- composing the two explicit projective-line charts with the homogeneous
-  affine layers to produce the final isolating-line witness.
+All theorem targets in the stated scope are now compiler-verified without
+axioms or placeholders.
 
 ## Building
 

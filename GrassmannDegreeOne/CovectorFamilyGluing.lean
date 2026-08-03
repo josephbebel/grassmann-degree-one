@@ -1,4 +1,4 @@
-import GrassmannDegreeOne.RestrictionTables
+import GrassmannDegreeOne.AmbientMarkerGluing
 
 /-! # Gluing compatible local functionals
 
@@ -38,6 +38,45 @@ private theorem exists_container_containing
     GrassmannGraph.hasSubspaceExtension_finiteDimensional K M
       N n hNn hnM
   exact ⟨⟨W, hW⟩, hNW⟩
+
+/-- Exact agreement on adjacent overlaps already implies agreement on every
+overlap: for a nonzero common vector, connect the two containers inside its
+fixed-point Grassmann graph. -/
+noncomputable def of_adjacentCompatible
+    {n : ℕ} (h2n : 2 ≤ n) (hnM : n ≤ Module.finrank K M)
+    (g : ∀ W : Grassmannian K M n, Module.Dual K W.1)
+    (hadj : ∀ ⦃W W' : Grassmannian K M n⦄,
+      GrassmannGraph.Adjacent K M W W' →
+        ∀ (x : M) (hxW : x ∈ W.1) (hxW' : x ∈ W'.1),
+          g W ⟨x, hxW⟩ = g W' ⟨x, hxW'⟩) :
+    CompatibleLocalFunctionalFamily K (M := M) n := by
+  have hfixed := (markerPropagationGraphs_available K h2n hnM).1
+  refine { functional := g, compatible := ?_ }
+  intro W W' x hxW hxW'
+  by_cases hx : x = 0
+  · subst x
+    change g W 0 = g W' 0
+    rw [map_zero, map_zero]
+  · let p : Point K M := Projectivization.mk K x hx
+    have hpW : memSubspace K M p W.1 := by
+      rw [memSubspace, Projectivization.submodule_mk,
+        Submodule.span_singleton_le_iff_mem]
+      exact hxW
+    have hpW' : memSubspace K M p W'.1 := by
+      rw [memSubspace, Projectivization.submodule_mk,
+        Submodule.span_singleton_le_iff_mem]
+      exact hxW'
+    let WX : GrassmannGraph.fixedPointSet K M (k := n) p := ⟨W, hpW⟩
+    let WY : GrassmannGraph.fixedPointSet K M (k := n) p := ⟨W', hpW'⟩
+    let value : GrassmannGraph.fixedPointSet K M (k := n) p → K :=
+      fun A => g A.1 ⟨x, by
+        exact A.2 (by
+          rw [Projectivization.submodule_mk]
+          exact Submodule.mem_span_singleton_self x)⟩
+    exact GrassmannGraph.localInvariant_constant_on_fixedPoint K M
+      hfixed p value (by
+        intro A B hAB
+        exact hadj hAB x _ _) WX WY
 
 /-- A compatible family of actual functional representatives glues to one
 ambient functional.  The hypothesis `2 ≤ n` is used only to place two
@@ -120,7 +159,7 @@ representatives agree exactly on overlaps.  This scale datum is the cocycle
 obligation hidden by pairwise equality of projective restrictions. -/
 structure ScaledCompatibleLocalCovectorFamily (n : ℕ) where
   covector : ∀ W : Grassmannian K M n, Covector K W.1
-  scale : ∀ W : Grassmannian K M n, Kˣ
+  scale : Grassmannian K M n → Kˣ
   compatible : ∀ (W W' : Grassmannian K M n) (x : M)
       (hxW : x ∈ W.1) (hxW' : x ∈ W'.1),
     (scale W : K) • (covector W).rep ⟨x, hxW⟩ =
