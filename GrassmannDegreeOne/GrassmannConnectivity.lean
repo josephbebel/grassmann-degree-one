@@ -1,6 +1,7 @@
 import GrassmannDegreeOne.Restriction
 import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 import Mathlib.Combinatorics.SimpleGraph.Maps
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 
 /-!
 # Connectivity infrastructure for Grassmann graphs
@@ -23,13 +24,15 @@ namespace GrassmannGraph
 /-- Two distinct `k`-subspaces are adjacent when their intersection has
 codimension one in each of them. -/
 def Adjacent {k : ℕ} (W W' : Grassmannian 𝔽 V k) : Prop :=
-  W ≠ W' ∧ Module.finrank 𝔽 (W.val ⊓ W'.val) + 1 = k
+  W ≠ W' ∧
+    Module.finrank 𝔽 ((W.val) ⊓ (W'.val) : Submodule 𝔽 V) + 1 = k
 
 theorem adjacent_symm {k : ℕ} :
     Symmetric (Adjacent 𝔽 V (k := k)) := by
   intro W W' h
   refine ⟨h.1.symm, ?_⟩
-  simpa [inf_comm] using h.2
+  rw [inf_comm (W'.val) (W.val)]
+  exact h.2
 
 theorem adjacent_irrefl {k : ℕ} :
     Irreflexive (Adjacent 𝔽 V (k := k)) :=
@@ -109,7 +112,7 @@ def HasSubspaceExtension : Prop :=
 
 /-- The small basis-selection lemma underlying prescribed-rank extension.
 For a finite-dimensional space it follows by taking `Basis.ofVectorSpace`,
-choosing `d` basis indices with `Finset.exists_subsuperset_card_eq`, and
+choosing `d` basis indices with `Finset.exists_subset_card_eq`, and
 spanning the corresponding basis vectors. -/
 def HasAllSubspaceDimensions : Prop :=
   ∀ d : ℕ, d ≤ Module.finrank 𝔽 V →
@@ -122,8 +125,8 @@ theorem hasAllSubspaceDimensions_finiteDimensional [FiniteDimensional 𝔽 V] :
     HasAllSubspaceDimensions 𝔽 V := by
   classical
   intro d hd
-  let b := Basis.ofVectorSpace 𝔽 V
-  have hdcard : d ≤ Fintype.card (Basis.ofVectorSpaceIndex 𝔽 V) := by
+  let b := Module.Basis.ofVectorSpace 𝔽 V
+  have hdcard : d ≤ Fintype.card (Module.Basis.ofVectorSpaceIndex 𝔽 V) := by
     rw [← Module.finrank_eq_card_basis b]
     exact hd
   obtain ⟨s, _, hs⟩ :=
@@ -132,7 +135,7 @@ theorem hasAllSubspaceDimensions_finiteDimensional [FiniteDimensional 𝔽 V] :
   have hv : LinearIndependent 𝔽 v :=
     b.linearIndependent.comp (fun i : s => i.1) Subtype.val_injective
   refine ⟨Submodule.span 𝔽 (Set.range v), ?_⟩
-  rw [Module.finrank_span_eq_card hv, Fintype.card_coe, hs]
+  rw [finrank_span_eq_card hv, Fintype.card_coe, hs]
 
 /-- If every complement contains subspaces of all possible dimensions, then
 arbitrary subspaces extend to prescribed intermediate dimensions.  This
@@ -156,7 +159,7 @@ theorem hasSubspaceExtension_of_allDimensions [FiniteDimensional 𝔽 V]
   have hdisj : Disjoint N D' := hQ.disjoint.mono_right hD'Q
   refine ⟨N ⊔ D', le_sup_left, ?_⟩
   have hdim := Submodule.finrank_sup_add_finrank_inf_eq N D'
-  rw [hdisj.eq_bot, Module.finrank_bot, add_zero, hD'dim] at hdim
+  rw [hdisj.eq_bot, finrank_bot, add_zero, hD'dim] at hdim
   omega
 
 theorem hasSubspaceExtension_finiteDimensional [FiniteDimensional 𝔽 V] :
@@ -218,10 +221,14 @@ theorem quotientFinrankFormula [FiniteDimensional 𝔽 V] :
   let f : H →ₗ[𝔽] V ⧸ P := P.mkQ.domRestrict H
   have hPH : P ≤ H := Submodule.le_comap_mkQ P S
   have hrange : LinearMap.range f = S := by
-    rw [f, LinearMap.range_domRestrict]
-    exact Submodule.map_comap_eq_self (Submodule.range_mkQ P)
+    change LinearMap.range (P.mkQ.domRestrict H) = S
+    rw [LinearMap.range_domRestrict]
+    apply Submodule.map_comap_eq_self
+    rw [Submodule.range_mkQ]
+    exact le_top
   have hker : LinearMap.ker f = P.comap H.subtype := by
-    rw [f, LinearMap.ker_domRestrict, Submodule.ker_mkQ]
+    change LinearMap.ker (P.mkQ.domRestrict H) = P.comap H.subtype
+    rw [LinearMap.ker_domRestrict, Submodule.ker_mkQ]
   have hkerDim : Module.finrank 𝔽 (LinearMap.ker f) = Module.finrank 𝔽 P := by
     rw [hker]
     exact (Submodule.comapSubtypeEquivOfLe hPH).finrank_eq
@@ -242,7 +249,7 @@ noncomputable def quotientFixedPointEquiv [FiniteDimensional 𝔽 V]
     have hH : Module.finrank 𝔽 H = k := by
       have hdim := quotientFinrankFormula 𝔽 V p.submodule S.1
       rw [p.finrank_submodule, S.2] at hdim
-      omega
+      exact hdim.trans (Nat.add_sub_of_le hk)
     exact ⟨⟨H, hH⟩, Submodule.le_comap_mkQ _ _⟩
   invFun W := by
     let S := (Submodule.comapMkQRelIso p.submodule).symm ⟨W.1.1, W.2⟩
@@ -256,11 +263,17 @@ noncomputable def quotientFixedPointEquiv [FiniteDimensional 𝔽 V]
     exact ⟨S, hS⟩
   left_inv S := by
     apply Subtype.ext
-    exact congrArg Subtype.val
-      ((Submodule.comapMkQRelIso p.submodule).symm_apply_apply S.1)
+    change
+      (Submodule.comapMkQRelIso p.submodule).symm
+          ((Submodule.comapMkQRelIso p.submodule) S.1) = S.1
+    exact (Submodule.comapMkQRelIso p.submodule).symm_apply_apply S.1
   right_inv W := by
     apply Subtype.ext
     apply Subtype.ext
+    change
+      ((Submodule.comapMkQRelIso p.submodule)
+        ((Submodule.comapMkQRelIso p.submodule).symm
+          ⟨W.1.1, W.2⟩)).1 = W.1.1
     exact congrArg Subtype.val
       ((Submodule.comapMkQRelIso p.submodule).apply_symm_apply ⟨W.1.1, W.2⟩)
 
@@ -273,22 +286,45 @@ noncomputable def quotientFixedPointGraphIso [FiniteDimensional 𝔽 V]
   map_rel_iff' := by
     intro S T
     change Adjacent 𝔽 V _ _ ↔ Adjacent 𝔽 (V ⧸ p.submodule) S T
+    have hinj : Function.Injective
+        (fun U => (quotientFixedPointEquiv 𝔽 V hk p U).1) := by
+      intro U U' hUU'
+      apply (quotientFixedPointEquiv 𝔽 V hk p).injective
+      exact Subtype.ext hUU'
     have hne :
-        (quotientFixedPointEquiv 𝔽 V hk p S ≠
-          quotientFixedPointEquiv 𝔽 V hk p T) ↔ S ≠ T :=
-      (quotientFixedPointEquiv 𝔽 V hk p).injective.ne_iff
-    have hdim := quotientFinrankFormula 𝔽 V p.submodule (S.1 ⊓ T.1)
+        ((quotientFixedPointEquiv 𝔽 V hk p S).1 ≠
+          (quotientFixedPointEquiv 𝔽 V hk p T).1) ↔ S ≠ T :=
+      hinj.ne_iff
+    have hdim := quotientFinrankFormula 𝔽 V p.submodule
+      ((S.1) ⊓ (T.1) : Submodule 𝔽 (V ⧸ p.submodule))
     rw [p.finrank_submodule, Submodule.comap_inf] at hdim
     constructor
     · rintro ⟨hST, hinter⟩
       refine ⟨hne.mp hST, ?_⟩
-      change Module.finrank 𝔽 (S.1 ⊓ T.1) + 1 = k - 1
-      omega
+      change Module.finrank 𝔽
+        (S.1.comap p.submodule.mkQ ⊓ T.1.comap p.submodule.mkQ :
+          Submodule 𝔽 V) + 1 = k at hinter
+      rw [hdim] at hinter
+      change Module.finrank 𝔽
+        ((S.1) ⊓ (T.1) : Submodule 𝔽 (V ⧸ p.submodule)) + 1 = k - 1
+      apply Nat.eq_sub_of_add_eq
+      simpa [add_comm] using hinter
     · rintro ⟨hST, hinter⟩
       refine ⟨hne.mpr hST, ?_⟩
       change Module.finrank 𝔽
-        (S.1.comap p.submodule.mkQ ⊓ T.1.comap p.submodule.mkQ) + 1 = k
-      omega
+        ((S.1) ⊓ (T.1) : Submodule 𝔽 (V ⧸ p.submodule)) + 1 = k - 1 at hinter
+      change Module.finrank 𝔽
+        (S.1.comap p.submodule.mkQ ⊓ T.1.comap p.submodule.mkQ :
+          Submodule 𝔽 V) + 1 = k
+      rw [hdim]
+      calc
+        (1 + Module.finrank 𝔽
+            ((S.1) ⊓ (T.1) : Submodule 𝔽 (V ⧸ p.submodule))) + 1 =
+            1 + (Module.finrank 𝔽
+              ((S.1) ⊓ (T.1) : Submodule 𝔽 (V ⧸ p.submodule)) + 1) := by
+              rw [add_assoc]
+        _ = 1 + (k - 1) := by rw [hinter]
+        _ = k := Nat.add_sub_of_le hk
 
 theorem hasFixedPointQuotientIso_finiteDimensional
     [FiniteDimensional 𝔽 V] {k : ℕ} (hk : 0 < k) :
@@ -406,14 +442,18 @@ theorem graph_preconnected_finiteDimensional (k : ℕ) :
             exact SimpleGraph.Reachable.rfl
           · apply SimpleGraph.Adj.reachable
             refine ⟨hAB, ?_⟩
-            have hinter : Module.finrank 𝔽 (A.1 ⊓ B.1) = 0 := by
-              have hleA : Module.finrank 𝔽 (A.1 ⊓ B.1) ≤ 1 := by
+            have hinter :
+                Module.finrank 𝔽 ((A.1) ⊓ (B.1) : Submodule 𝔽 WSp) = 0 := by
+              have hleA :
+                  Module.finrank 𝔽 ((A.1) ⊓ (B.1) : Submodule 𝔽 WSp) ≤ 1 := by
                 exact (Submodule.finrank_mono inf_le_left).trans_eq A.2
               by_contra hne0
-              have hone : Module.finrank 𝔽 (A.1 ⊓ B.1) = 1 := by omega
-              have hIA : A.1 ⊓ B.1 = A.1 :=
+              have hone :
+                  Module.finrank 𝔽 ((A.1) ⊓ (B.1) : Submodule 𝔽 WSp) = 1 := by
+                omega
+              have hIA : (A.1) ⊓ (B.1) = A.1 :=
                 Submodule.eq_of_le_of_finrank_eq inf_le_left (hone.trans A.2.symm)
-              have hIB : A.1 ⊓ B.1 = B.1 :=
+              have hIB : (A.1) ⊓ (B.1) = B.1 :=
                 Submodule.eq_of_le_of_finrank_eq inf_le_right (hone.trans B.2.symm)
               exact hAB (Subtype.ext (hIA.symm.trans hIB))
             omega
@@ -430,6 +470,59 @@ theorem graph_preconnected_finiteDimensional (k : ℕ) :
               rw [p.finrank_submodule] at hdim
               omega
             exact ih k (by omega) (WSp ⧸ p.submodule) hquotDim
+
+/-! ## Propagation interfaces
+
+The restriction table is deliberately kept out of this file.  Its output is
+an edge statement: two adjacent ambient subspaces have the same local type.
+The following theorem is the exact graph-theoretic bridge turning that local
+statement into a global one.  In the application, `A` can be `Bool`, with the
+two values denoting the paper's classes `C₊` and `C₋`.
+-/
+
+/-- A local invariant of `k`-subspaces which agrees on adjacent vertices is
+globally constant.  This is the final connectivity step in the restriction
+type argument. -/
+theorem localInvariant_constant_finiteDimensional [FiniteDimensional 𝔽 V]
+    {k : ℕ} (hkV : k ≤ Module.finrank 𝔽 V) {A : Type*}
+    (localInvariant : Grassmannian 𝔽 V k → A)
+    (edge_invariant : ∀ ⦃W W'⦄,
+      Adjacent 𝔽 V W W' → localInvariant W = localInvariant W')
+    (W W' : Grassmannian 𝔽 V k) :
+    localInvariant W = localInvariant W' :=
+  eq_of_preconnected_of_adjacent
+    (graph_preconnected_finiteDimensional 𝔽 k V hkV)
+    localInvariant edge_invariant W W'
+
+/-- The corresponding propagation interface on the subspaces containing a
+fixed point.  The restriction table supplies `edge_invariant`; quotient
+connectivity supplies `hfixed`. -/
+theorem localInvariant_constant_on_fixedPoint
+    {k : ℕ} (hfixed : FixedPointGraphsPreconnected 𝔽 V k)
+    (p : Point 𝔽 V) {A : Type*}
+    (localInvariant : fixedPointSet 𝔽 V (k := k) p → A)
+    (edge_invariant : ∀ ⦃W W'⦄,
+      (fixedPointGraph 𝔽 V (k := k) p).Adj W W' →
+        localInvariant W = localInvariant W')
+    (W W' : fixedPointSet 𝔽 V (k := k) p) :
+    localInvariant W = localInvariant W' :=
+  eq_of_preconnected_of_adjacent (hfixed p)
+    localInvariant edge_invariant W W'
+
+/-- The corresponding propagation interface on the subspaces on which a
+fixed covector is nonzero. -/
+theorem localInvariant_constant_on_nonvanishing
+    {k : ℕ} {r : Covector 𝔽 V}
+    (hconn : (nonvanishingGraph 𝔽 V (k := k) r).Preconnected)
+    {A : Type*}
+    (localInvariant : nonvanishingSet 𝔽 V (k := k) r → A)
+    (edge_invariant : ∀ ⦃W W'⦄,
+      (nonvanishingGraph 𝔽 V (k := k) r).Adj W W' →
+        localInvariant W = localInvariant W')
+    (W W' : nonvanishingSet 𝔽 V (k := k) r) :
+    localInvariant W = localInvariant W' :=
+  eq_of_preconnected_of_adjacent hconn
+    localInvariant edge_invariant W W'
 
 end GrassmannGraph
 
