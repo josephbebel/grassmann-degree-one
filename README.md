@@ -19,3 +19,13 @@ The project uses Lean 4 and mathlib.
 lake exe cache get
 lake build
 ```
+
+For low-memory local development, check one module at a time with one Lean
+worker and a hard 2 GiB memory ceiling:
+
+```sh
+scripts/check-module.sh GrassmannDegreeOne/Johnson.lean
+```
+
+The finite certificates are kept in separate modules so they can be cached and
+need not be reevaluated while editing the intrinsic geometric arguments.
