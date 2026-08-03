@@ -1,5 +1,7 @@
 import GrassmannDegreeOne.BinaryIntrinsic
+import Mathlib.LinearAlgebra.Basis.Basic
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.LinearAlgebra.Matrix.ToLin
 
@@ -295,6 +297,340 @@ theorem standard_point_mem_plane (p : Point4) (H : Plane4) :
         (standardPlaneEquiv H) = true :=
   point_mem_plane_iff_incident p H
 
+/-! ## Line annihilators -/
+
+def lineAnnihilator (L : Line4) : Submodule (ZMod 2) V4 :=
+  binaryDotForm.orthogonal L.1
+
+theorem lineAnnihilator_finrank (L : Line4) :
+    Module.finrank (ZMod 2) (lineAnnihilator L) = 2 := by
+  unfold lineAnnihilator
+  rw [LinearMap.BilinForm.finrank_orthogonal binaryDotForm_nondegenerate
+    binaryDotForm_isRefl, L.2]
+  norm_num [V4]
+
+noncomputable def lineAnnihilatorBasis (L : Line4) :
+    Module.Basis (Fin 2) (ZMod 2) (lineAnnihilator L) :=
+  Module.finBasisOfFinrankEq (ZMod 2) (lineAnnihilator L)
+    (lineAnnihilator_finrank L)
+
+noncomputable def lineNormal (L : Line4) (i : Fin 2) : V4 :=
+  (lineAnnihilatorBasis L i).1
+
+theorem lineNormal_ne_zero (L : Line4) (i : Fin 2) : lineNormal L i ≠ 0 := by
+  intro h
+  have hb := (lineAnnihilatorBasis L).ne_zero i
+  apply hb
+  apply Subtype.ext
+  exact h
+
+theorem lineNormals_ne (L : Line4) : lineNormal L 0 ≠ lineNormal L 1 := by
+  intro h
+  have h' : lineAnnihilatorBasis L 0 = lineAnnihilatorBasis L 1 := by
+    apply Subtype.ext
+    exact h
+  have hb := (lineAnnihilatorBasis L).injective h'
+  norm_num at hb
+
+noncomputable def lineNormalIndex (L : Line4) (i : Fin 2) : PG4Index :=
+  nonzeroVectorIndex ⟨lineNormal L i, lineNormal_ne_zero L i⟩
+
+theorem lineNormalIndices_ne (L : Line4) :
+    lineNormalIndex L 0 ≠ lineNormalIndex L 1 := by
+  intro h
+  have hv := nonzeroVectorIndex_bijective.1 h
+  have hv' : lineNormal L 0 = lineNormal L 1 :=
+    congrArg (fun v : NonzeroV4 ↦ v.1) hv
+  exact lineNormals_ne L hv'
+
+noncomputable def rawEncodedLineOfIntrinsic (L : Line4) : EncodedLine :=
+  ⟨(lineNormalIndex L 0, lineNormalIndex L 1), lineNormalIndices_ne L⟩
+
+private theorem encodedLine_pairCode_injective :
+    Function.Injective EncodedLine.pairCode := by
+  intro L M hcode
+  apply Subtype.ext
+  apply Prod.ext <;> apply Fin.ext
+  · dsimp only [EncodedLine.pairCode] at hcode ⊢
+    have hL₁ := L.1.1.isLt
+    have hL₂ := L.1.2.isLt
+    have hM₁ := M.1.1.isLt
+    have hM₂ := M.1.2.isLt
+    omega
+  · dsimp only [EncodedLine.pairCode] at hcode ⊢
+    have hL₁ := L.1.1.isLt
+    have hL₂ := L.1.2.isLt
+    have hM₁ := M.1.1.isLt
+    have hM₂ := M.1.2.isLt
+    omega
+
+/-- Choose a representative of least base-15 pair code among the finite
+set of ordered pairs defining the same geometric line. -/
+private theorem canonicalRepresentative_exists (L : EncodedLine) :
+    ∃ C : CanonicalEncodedLine, C.points = L.points := by
+  let candidates : Finset EncodedLine :=
+    Finset.univ.filter fun M ↦ M.points = L.points
+  have hnonempty : candidates.Nonempty := by
+    refine ⟨L, ?_⟩
+    simp [candidates]
+  obtain ⟨C, hCmem, hCmin⟩ :=
+    Finset.exists_min_image candidates EncodedLine.pairCode hnonempty
+  have hCpoints : C.points = L.points :=
+    (Finset.mem_filter.mp hCmem).2
+  have hCcanonical : C.IsCanonical := by
+    intro M hMpoints
+    apply hCmin M
+    exact Finset.mem_filter.mpr
+      ⟨Finset.mem_univ M, hMpoints.trans hCpoints⟩
+  exact ⟨⟨C, hCcanonical⟩, hCpoints⟩
+
+/-- Every ordered-pair encoding has a unique least-code representative of
+the same geometric line. -/
+theorem canonicalRepresentative_existsUnique (L : EncodedLine) :
+    ∃! C : CanonicalEncodedLine, C.points = L.points := by
+  obtain ⟨C, hC⟩ := canonicalRepresentative_exists L
+  refine ⟨C, hC, ?_⟩
+  intro D hD
+  apply Subtype.ext
+  apply encodedLine_pairCode_injective
+  apply le_antisymm
+  · exact D.2 C.1 (hC.trans hD.symm)
+  · exact C.2 D.1 (hD.trans hC.symm)
+
+noncomputable def canonicalizeEncodedLine (L : EncodedLine) :
+    CanonicalEncodedLine :=
+  Classical.choose (canonicalRepresentative_existsUnique L)
+
+theorem canonicalizeEncodedLine_points (L : EncodedLine) :
+    (canonicalizeEncodedLine L).points = L.points :=
+  (Classical.choose_spec (canonicalRepresentative_existsUnique L)).1
+
+noncomputable def decodedNonzeroVector (i : PG4Index) : NonzeroV4 :=
+  nonzeroVectorEquivIndex.symm i
+
+@[simp] theorem nonzeroVectorIndex_decodedNonzeroVector (i : PG4Index) :
+    nonzeroVectorIndex (decodedNonzeroVector i) = i :=
+  nonzeroVectorEquivIndex.apply_symm_apply i
+
+private theorem zmod2_eq_zero_or_one (a : ZMod 2) : a = 0 ∨ a = 1 := by
+  by_cases ha : a = 0
+  · exact Or.inl ha
+  · exact Or.inr (zmod2_eq_one_of_ne_zero a ha)
+
+private theorem zmod2_neg_eq_self (a : ZMod 2) : -a = a := by
+  exact ZMod.neg_eq_self_mod_two a
+
+noncomputable def encodedLineNormal (L : EncodedLine) (i : Fin 2) : V4 :=
+  ![(decodedNonzeroVector L.1.1).1, (decodedNonzeroVector L.1.2).1] i
+
+private theorem encodedLineNormals_ne (L : EncodedLine) :
+    encodedLineNormal L 0 ≠ encodedLineNormal L 1 := by
+  intro h
+  apply L.2
+  rw [← nonzeroVectorIndex_decodedNonzeroVector L.1.1,
+    ← nonzeroVectorIndex_decodedNonzeroVector L.1.2]
+  congr 1
+  apply Subtype.ext
+  simpa [encodedLineNormal] using h
+
+private theorem encodedLineNormals_linearIndependent (L : EncodedLine) :
+    LinearIndependent (ZMod 2) (encodedLineNormal L) := by
+  rw [Fintype.linearIndependent_iff]
+  intro g hg i
+  have hsum : g 0 • encodedLineNormal L 0 +
+      g 1 • encodedLineNormal L 1 = 0 := by
+    simpa only [Fin.sum_univ_two] using hg
+  rcases zmod2_eq_zero_or_one (g 0) with h₀ | h₀ <;>
+    rcases zmod2_eq_zero_or_one (g 1) with h₁ | h₁
+  · fin_cases i <;> assumption
+  · have hz : encodedLineNormal L 1 = 0 := by
+      simpa [h₀, h₁] using hsum
+    apply False.elim
+    apply (decodedNonzeroVector L.1.2).2
+    simpa [encodedLineNormal] using hz
+  · have hz : encodedLineNormal L 0 = 0 := by
+      simpa [h₀, h₁] using hsum
+    apply False.elim
+    apply (decodedNonzeroVector L.1.1).2
+    simpa [encodedLineNormal] using hz
+  · have heq : encodedLineNormal L 0 = encodedLineNormal L 1 := by
+      have hneg : encodedLineNormal L 0 = -encodedLineNormal L 1 :=
+        eq_neg_of_add_eq_zero_left (by simpa [h₀, h₁] using hsum)
+      rw [show -encodedLineNormal L 1 = encodedLineNormal L 1 by
+        funext j
+        change -(encodedLineNormal L 1 j) = encodedLineNormal L 1 j
+        exact zmod2_neg_eq_self (encodedLineNormal L 1 j)] at hneg
+      exact hneg
+    exact (encodedLineNormals_ne L heq).elim
+
+noncomputable def encodedLineNormalSpan (L : EncodedLine) :
+    Submodule (ZMod 2) V4 :=
+  Submodule.span (ZMod 2) (Set.range (encodedLineNormal L))
+
+theorem encodedLineNormalSpan_finrank (L : EncodedLine) :
+    Module.finrank (ZMod 2) (encodedLineNormalSpan L) = 2 := by
+  unfold encodedLineNormalSpan
+  rw [finrank_span_eq_card (encodedLineNormals_linearIndependent L)]
+  norm_num
+
+noncomputable def encodedLineToIntrinsic (C : CanonicalEncodedLine) : Line4 :=
+  ⟨encodedLineNormalSpan C.1, encodedLineNormalSpan_finrank C.1⟩
+
+private theorem pg4Incident_decodedNonzeroVector (p r : PG4Index) :
+    pg4Incident p r = true ↔
+      binaryDotForm (decodedNonzeroVector r).1
+        (decodedNonzeroVector p).1 = 0 := by
+  change pg4Incident p r = true ↔
+    (decodedNonzeroVector r).1 ⬝ᵥ (decodedNonzeroVector p).1 = 0
+  rw [dotProduct_comm]
+  simpa only [nonzeroVectorIndex_decodedNonzeroVector] using
+      (pg4Incident_nonzeroVectorIndex
+        (decodedNonzeroVector p) (decodedNonzeroVector r))
+
+private theorem index_mem_canonicalLine_iff_mem_orthogonal
+    (C : CanonicalEncodedLine) (p : PG4Index) :
+    p ∈ C.points ↔
+      (decodedNonzeroVector p).1 ∈
+        binaryDotForm.orthogonal (encodedLineNormalSpan C.1) := by
+  simp only [CanonicalEncodedLine.points, EncodedLine.points, pg4LinePoints,
+    Finset.mem_filter, Finset.mem_univ, true_and, Bool.and_eq_true,
+    pg4Incident_decodedNonzeroVector]
+  constructor
+  · rintro ⟨h₀, h₁⟩ n hn
+    refine Submodule.span_induction (p := fun n _ ↦
+      binaryDotForm n (decodedNonzeroVector p).1 = 0) ?_ ?_ ?_ ?_ hn
+    · rintro _ ⟨i, rfl⟩
+      fin_cases i
+      · simpa [encodedLineNormal] using h₀
+      · simpa [encodedLineNormal] using h₁
+    · simp
+    · intro x y hx hy hxzero hyzero
+      simp [hxzero, hyzero]
+    · intro a x hx hxzero
+      simp [hxzero]
+  · intro hp
+    constructor
+    · simpa [encodedLineNormal] using
+        hp _ (Submodule.subset_span (Set.mem_range_self 0))
+    · simpa [encodedLineNormal] using
+        hp _ (Submodule.subset_span (Set.mem_range_self 1))
+
+theorem encodedLineToIntrinsic_injective :
+    Function.Injective encodedLineToIntrinsic := by
+  intro C D hCD
+  have hspan : encodedLineNormalSpan C.1 = encodedLineNormalSpan D.1 :=
+    congrArg Subtype.val hCD
+  have hpoints : C.points = D.points := by
+    ext p
+    rw [index_mem_canonicalLine_iff_mem_orthogonal,
+      index_mem_canonicalLine_iff_mem_orthogonal, hspan]
+  apply Subtype.ext
+  apply encodedLine_pairCode_injective
+  apply le_antisymm
+  · exact C.2 D.1 hpoints.symm
+  · exact D.2 C.1 hpoints
+
+noncomputable def intrinsicLineIndex (L : Line4) : CanonicalEncodedLine :=
+  canonicalizeEncodedLine (rawEncodedLineOfIntrinsic L)
+
+theorem normalizedPoint_mem_line_iff (p : Point4) (L : Line4) :
+    GrassmannDegreeOne.memSubspace (ZMod 2) V4 p L.1 ↔
+      normalizedPointIndex p ∈ (intrinsicLineIndex L).points := by
+  unfold intrinsicLineIndex
+  rw [canonicalizeEncodedLine_points]
+  unfold GrassmannDegreeOne.memSubspace rawEncodedLineOfIntrinsic
+  unfold EncodedLine.points pg4LinePoints
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Bool.and_eq_true]
+  simp only [normalizedPointIndex, lineNormalIndex,
+    pg4Incident_nonzeroVectorIndex]
+  constructor
+  · intro hpL
+    have hpRep : normalizedPointVector p ∈ p.submodule := by
+      rw [Projectivization.submodule_eq]
+      exact Submodule.mem_span_singleton_self _
+    constructor
+    · exact (lineAnnihilatorBasis L 0).2 (normalizedPointVector p) (hpL hpRep)
+    · exact (lineAnnihilatorBasis L 1).2 (normalizedPointVector p) (hpL hpRep)
+  · rintro ⟨h₀, h₁⟩
+    have h₀' : binaryDotForm (lineNormal L 0) (normalizedPointVector p) = 0 :=
+      binaryDotForm_isRefl _ _ (by simpa [binaryDotForm] using h₀)
+    have h₁' : binaryDotForm (lineNormal L 1) (normalizedPointVector p) = 0 :=
+      binaryDotForm_isRefl _ _ (by simpa [binaryDotForm] using h₁)
+    have hrep : normalizedPointVector p ∈
+        binaryDotForm.orthogonal (lineAnnihilator L) := by
+      intro w hw
+      let b := lineAnnihilatorBasis L
+      let w' : lineAnnihilator L := ⟨w, hw⟩
+      have hw_sum := congrArg Subtype.val (b.sum_repr w')
+      have hb0 : binaryDotForm (b 0).1 (normalizedPointVector p) = 0 := by
+        simpa [b, lineNormal] using h₀'
+      have hb1 : binaryDotForm (b 1).1 (normalizedPointVector p) = 0 := by
+        simpa [b, lineNormal] using h₁'
+      change binaryDotForm w'.1 (normalizedPointVector p) = 0
+      rw [← hw_sum]
+      simp only [Fin.sum_univ_two]
+      simp [hb0, hb1]
+    have hdouble := LinearMap.BilinForm.orthogonal_orthogonal
+      binaryDotForm_nondegenerate binaryDotForm_isRefl L.1
+    change p.submodule ≤ L.1
+    rw [Projectivization.submodule_eq, ← hdouble]
+    exact Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hrep)
+
+theorem intrinsicLineIndex_injective : Function.Injective intrinsicLineIndex := by
+  intro L M hLM
+  apply Subtype.ext
+  apply le_antisymm
+  · intro x hxL
+    by_cases hx : x = 0
+    · subst x; exact M.1.zero_mem
+    · let p : Point4 := Projectivization.mk (ZMod 2) x hx
+      have hpL : GrassmannDegreeOne.memSubspace (ZMod 2) V4 p L.1 := by
+        dsimp [p]
+        unfold GrassmannDegreeOne.memSubspace
+        rw [Projectivization.submodule_mk]
+        exact Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hxL)
+      have hpM := (normalizedPoint_mem_line_iff p M).2 (by
+        rw [← hLM]
+        exact (normalizedPoint_mem_line_iff p L).1 hpL)
+      have hpRep : normalizedPointVector p ∈ p.submodule := by
+        rw [Projectivization.submodule_eq]
+        exact Submodule.mem_span_singleton_self _
+      have hxrep := normalizedPointVector_mk x hx
+      exact hxrep ▸ hpM hpRep
+  · intro x hxM
+    by_cases hx : x = 0
+    · subst x; exact L.1.zero_mem
+    · let p : Point4 := Projectivization.mk (ZMod 2) x hx
+      have hpM : GrassmannDegreeOne.memSubspace (ZMod 2) V4 p M.1 := by
+        dsimp [p]
+        unfold GrassmannDegreeOne.memSubspace
+        rw [Projectivization.submodule_mk]
+        exact Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hxM)
+      have hpL := (normalizedPoint_mem_line_iff p L).2 (by
+        rw [hLM]
+        exact (normalizedPoint_mem_line_iff p M).1 hpM)
+      have hpRep : normalizedPointVector p ∈ p.submodule := by
+        rw [Projectivization.submodule_eq]
+        exact Submodule.mem_span_singleton_self _
+      have hxrep := normalizedPointVector_mk x hx
+      exact hxrep ▸ hpL hpRep
+
+def IntrinsicLineIndexBijective : Prop := Function.Bijective intrinsicLineIndex
+
+theorem intrinsicLineIndex_bijective : IntrinsicLineIndexBijective := by
+  letI : Finite Line4 :=
+    Finite.of_injective intrinsicLineIndex intrinsicLineIndex_injective
+  apply (Nat.bijective_iff_injective_and_card intrinsicLineIndex).2
+  refine ⟨intrinsicLineIndex_injective, le_antisymm ?_ ?_⟩
+  · exact Nat.card_le_card_of_injective intrinsicLineIndex
+      intrinsicLineIndex_injective
+  · exact Nat.card_le_card_of_injective encodedLineToIntrinsic
+      encodedLineToIntrinsic_injective
+
+noncomputable def intrinsicLineEquiv (h : IntrinsicLineIndexBijective) :
+    Line4 ≃ CanonicalEncodedLine :=
+  Equiv.ofBijective intrinsicLineIndex h
+
 noncomputable def normalizedPointEquiv
     (h : NormalizedPointIndexBijective) : Point4 ≃ PG4Index :=
   Equiv.ofBijective normalizedPointIndex h
@@ -325,6 +661,27 @@ noncomputable def explicitPG4Chart (hpoint : NormalizedPointIndexBijective)
   lineEquiv := data.lineEquiv
   point_mem_line := hinc.point_mem_line
   point_mem_plane := hinc.point_mem_plane
+
+noncomputable def standardSubspaceChartData : SubspaceChartData where
+  planeEquiv := standardPlaneEquiv
+  lineEquiv := intrinsicLineEquiv intrinsicLineIndex_bijective
+
+theorem standardSubspaceChartIncidence :
+    SubspaceChartIncidence normalizedPointIndex_bijective
+      standardSubspaceChartData where
+  point_mem_line := by
+    intro p L
+    exact normalizedPoint_mem_line_iff p L
+  point_mem_plane := by
+    intro p H
+    exact standard_point_mem_plane p H
+
+noncomputable def standardPG4Chart : PG4Chart :=
+  explicitPG4Chart normalizedPointIndex_bijective
+    standardSubspaceChartData standardSubspaceChartIncidence
+
+theorem nonemptyPG4Chart : Nonempty PG4Chart :=
+  ⟨standardPG4Chart⟩
 
 /-- Exact remaining target for completing the coordinate chart. -/
 def HasExplicitPG4Chart : Prop :=
