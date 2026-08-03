@@ -47,6 +47,8 @@ The root library currently exposes compiler-verified formalizations of:
   restriction propagation;
 - ambient extension of local covectors and marker propagation across the
   fixed-point and nonvanishing graphs; and
+- the finite-field boundary input to coordinate restriction Step 3, leaving
+  ambient marker gluing as its only hypothesis; and
 - formal reductions of four-value coefficient isolation and global
   line/plane type propagation to their precise remaining local hypotheses.
 
@@ -54,11 +56,13 @@ The remaining main-theorem work is concentrated in explicit geometric and
 post-Ramsey steps:
 
 - adjacent-container marker identification and reconstruction from a
-  propagated point or covector in restriction Step 3;
+  propagated point or covector in restriction Step 3 (in particular,
+  same-polarity marker uniqueness on the common intersection);
 - the repeated affine-Ramsey construction of an isolating line through every
   projective point; and
-- uniform two-class coefficient classification inside each projective line
-  or plane, after which Grassmann connectivity supplies the global type.
+- exclusion of a mixed `C₊`/`C₋` pair inside each projective line or plane,
+  after which the verified local-to-global bridge and Grassmann connectivity
+  supply the global type.
 
 ## Building
 

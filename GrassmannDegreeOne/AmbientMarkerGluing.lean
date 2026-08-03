@@ -307,12 +307,58 @@ theorem exists_ambientCovectorSeed_of_localMarker
   rw [hrs]
   exact hmarker
 
+/-- Same-polarity presentations of the same function have the same intrinsic
+markers once there is one spare dimension.  This is the exact uniqueness
+statement not supplied by `TrivialForm.PolarityUnique`: the latter remembers
+only the two-element polarity, whereas marker propagation must remember the
+point or covector carried by a constructor. -/
+def SamePolarityCanonicalMarkerUnique (universeWitness : Type uM) : Prop :=
+  ∀ (M : Type uM) [AddCommGroup M] [Module K M] [FiniteDimensional K M],
+    ∀ {k : ℕ}, 2 ≤ k → k + 1 ≤ Module.finrank K M →
+      ∀ (t s : TrivialForm K M k),
+        TrivialForm.EvaluationsEqual K M t s →
+        TrivialForm.polarity K M t = TrivialForm.polarity K M s →
+        (∀ m, TrivialForm.canonicalPointMarker K M t = some m ↔
+          TrivialForm.canonicalPointMarker K M s = some m) ∧
+        (∀ r, TrivialForm.canonicalCovectorMarker K M t = some r ↔
+          TrivialForm.canonicalCovectorMarker K M s = some r)
+
+/-- Pullback along a linear equivalence transports the intrinsic point marker
+constructor-by-constructor. -/
+theorem canonicalPointMarker_pullTrivialForm
+    {M N : Type*}
+    [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+    {k : ℕ} (e : M ≃ₗ[K] N) (t : TrivialForm K N k) :
+    TrivialForm.canonicalPointMarker K M
+        (RestrictionTable.pullTrivialForm e t) =
+      (TrivialForm.canonicalPointMarker K N t).map
+        (fun m => (m.1, RestrictionTable.pullPoint e m.2)) := by
+  cases t <;> rfl
+
+/-- Pullback along a linear equivalence transports the intrinsic covector
+marker constructor-by-constructor. -/
+theorem canonicalCovectorMarker_pullTrivialForm
+    {M N : Type*}
+    [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+    {k : ℕ} (e : M ≃ₗ[K] N) (t : TrivialForm K N k) :
+    TrivialForm.canonicalCovectorMarker K M
+        (RestrictionTable.pullTrivialForm e t) =
+      (TrivialForm.canonicalCovectorMarker K N t).map
+        (RestrictionTable.pullCovector e) := by
+  cases t <;> rfl
+
 /-- The exact adjacent-edge row required to propagate an ambient point
-through intrinsic canonical local markers. -/
+through intrinsic canonical local markers.  The numerical and polarity
+hypotheses are essential: without them arbitrary chosen local
+trivializations can represent the same function with different markers. -/
 def CanonicalPointMarkerEdgeLaw (universeWitness : Type uM) : Prop :=
-  ∀ (M : Type uM) [AddCommGroup M] [Module K M],
+  ∀ (M : Type uM) [AddCommGroup M] [Module K M] [FiniteDimensional K M],
     ∀ {k n : ℕ} {f : Grassmannian K M k → ℝ}
       (data : CoherentLocalClassification (n := n) K M f)
+      (h2k : 2 ≤ k) (hkn : k + 2 ≤ n)
+      (huniform : ∃ s : RestrictionPolarity,
+        ∀ W : Grassmannian K M n,
+          data.toLocalClassification.localPolarity W = s)
       (p : Point K M) (sign : PointMarkerSign),
       ∀ ⦃W W' : GrassmannGraph.fixedPointSet K M (k := n) p⦄,
         (GrassmannGraph.fixedPointGraph K M (k := n) p).Adj W W' →
@@ -320,11 +366,16 @@ def CanonicalPointMarkerEdgeLaw (universeWitness : Type uM) : Prop :=
             CanonicalPointMarkerMatches K data p sign W')
 
 /-- The exact adjacent-edge row required to propagate an ambient covector
-through intrinsic canonical local markers. -/
+through intrinsic canonical local markers in the same dimension and
+uniform-polarity range. -/
 def CanonicalCovectorMarkerEdgeLaw (universeWitness : Type uM) : Prop :=
-  ∀ (M : Type uM) [AddCommGroup M] [Module K M],
+  ∀ (M : Type uM) [AddCommGroup M] [Module K M] [FiniteDimensional K M],
     ∀ {k n : ℕ} {f : Grassmannian K M k → ℝ}
       (data : CoherentLocalClassification (n := n) K M f)
+      (h2k : 2 ≤ k) (hkn : k + 2 ≤ n)
+      (huniform : ∃ s : RestrictionPolarity,
+        ∀ W : Grassmannian K M n,
+          data.toLocalClassification.localPolarity W = s)
       (r : Covector K M),
       ∀ ⦃W W' : GrassmannGraph.nonvanishingSet K M (k := n) r⦄,
         (GrassmannGraph.nonvanishingGraph K M (k := n) r).Adj W W' →
@@ -334,9 +385,13 @@ def CanonicalCovectorMarkerEdgeLaw (universeWitness : Type uM) : Prop :=
 /-- Fixed-point connectivity propagates a matching canonical point marker
 from one seed container to every container containing that point. -/
 theorem canonicalPointMarker_propagates
-    {M : Type*} [AddCommGroup M] [Module K M]
+    {M : Type uM} [AddCommGroup M] [Module K M] [FiniteDimensional K M]
     {k n : ℕ} {f : Grassmannian K M k → ℝ}
     (data : CoherentLocalClassification (n := n) K M f)
+    (h2k : 2 ≤ k) (hkn : k + 2 ≤ n)
+    (huniform : ∃ s : RestrictionPolarity,
+      ∀ W : Grassmannian K M n,
+        data.toLocalClassification.localPolarity W = s)
     (hfixed : GrassmannGraph.FixedPointGraphsPreconnected K M n)
     (hedge : CanonicalPointMarkerEdgeLaw K M)
     (p : Point K M) (sign : PointMarkerSign)
@@ -347,15 +402,20 @@ theorem canonicalPointMarker_propagates
   intro W
   have heq := GrassmannGraph.localInvariant_constant_on_fixedPoint K M
     hfixed p (fun X => CanonicalPointMarkerMatches K data p sign X)
-    (fun ⦃X Y⦄ h => propext (hedge M data p sign h)) W₀ W
+    (fun ⦃X Y⦄ h =>
+      propext (hedge M data h2k hkn huniform p sign h)) W₀ W
   exact Eq.mp heq hW₀
 
 /-- Nonvanishing-graph connectivity propagates a matching canonical covector
 marker from one seed container to every container on which it is nonzero. -/
 theorem canonicalCovectorMarker_propagates
-    {M : Type*} [AddCommGroup M] [Module K M]
+    {M : Type uM} [AddCommGroup M] [Module K M] [FiniteDimensional K M]
     {k n : ℕ} {f : Grassmannian K M k → ℝ}
     (data : CoherentLocalClassification (n := n) K M f)
+    (h2k : 2 ≤ k) (hkn : k + 2 ≤ n)
+    (huniform : ∃ s : RestrictionPolarity,
+      ∀ W : Grassmannian K M n,
+        data.toLocalClassification.localPolarity W = s)
     (r : Covector K M)
     (hconn :
       (GrassmannGraph.nonvanishingGraph K M (k := n) r).Preconnected)
@@ -367,7 +427,8 @@ theorem canonicalCovectorMarker_propagates
   intro W
   have heq := GrassmannGraph.localInvariant_constant_on_nonvanishing K M
     hconn (fun X => CanonicalCovectorMarkerMatches K data r X)
-    (fun ⦃X Y⦄ h => propext (hedge M data r h)) W₀ W
+    (fun ⦃X Y⦄ h =>
+      propext (hedge M data h2k hkn huniform r h)) W₀ W
   exact Eq.mp heq hW₀
 
 /-- The point-bearing lift-and-propagate law required by ambient gluing. -/
@@ -446,8 +507,8 @@ theorem pointBearingMarkerGluingLaw_of_edge_and_reconstruction
         exact canonicalPointMarkerMatches_includePoint K data W₀ sign q hm
       have hgraphs := markerPropagationGraphs_available K (M := M)
         (n := n) (by omega) hnM
-      have hall := canonicalPointMarker_propagates K data hgraphs.1 hedge
-        p sign Wseed hmatch
+      have hall := canonicalPointMarker_propagates K data h2k hkn huniform
+        hgraphs.1 hedge p sign Wseed hmatch
       exact hreconstruct M data h2k hkn hnM huniform ⟨p, sign, hall⟩
 
 /-- The covector adjacent-edge row and post-propagation constructor
@@ -469,8 +530,8 @@ theorem covectorBearingMarkerGluingLaw_of_edge_and_reconstruction
         ⟨W₀, hseedNonvanishing⟩
       have hgraphs := markerPropagationGraphs_available K (M := M)
         (n := n) (by omega) hnM
-      have hall := canonicalCovectorMarker_propagates K data r
-        (hgraphs.2 r) hedge Wseed hmatch
+      have hall := canonicalCovectorMarker_propagates K data h2k hkn
+        huniform r (hgraphs.2 r) hedge Wseed hmatch
       exact hreconstruct M data h2k hkn hnM huniform hpnone ⟨r, hall⟩
 
 /-- The two nonconstant marker laws, together with the unconditional

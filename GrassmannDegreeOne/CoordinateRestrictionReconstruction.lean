@@ -108,7 +108,7 @@ theorem isTrivial_of_localDOT_of_ambientMarkerGluing_stable
 restriction Step 3 uses this law; for `3 ≤ a` the existing stable
 common-intersection theorem proves polarity uniqueness directly. -/
 def CoordinateBoundaryPolarityLaw [Finite K] : Prop :=
-  ∀ (n k : ℕ),
+  ∀ (n k : ℕ), 2 ≤ k →
     TrivialForm.CodimensionOnePolarityUnique K (Fin n → K) k
 
 /-- Ambient marker gluing upgrades local coordinate DOT to the actual Step 3
@@ -148,7 +148,7 @@ theorem coordinateRestrictionStep3_of_markerGluing
     intro f hbool hdegree
     exact isTrivial_of_localDOT_of_ambientMarkerGluing K V'
       hlocalDOT hbool hdegree h2b (by omega) hnV
-      (hboundary (a' + b) b) (hglue (a' + b))
+      (hboundary (a' + b) b h2b) (hglue (a' + b))
   simpa [CoordinateDOT, V'] using htarget
 
 end GrassmannDegreeOne
