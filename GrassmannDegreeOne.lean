@@ -6,6 +6,7 @@ import GrassmannDegreeOne.Johnson
 import GrassmannDegreeOne.ProjectiveRamsey
 import GrassmannDegreeOne.ProjectiveRamseyPigeonhole
 import GrassmannDegreeOne.Restriction
+import GrassmannDegreeOne.RestrictionPropagation
 
 /-!
 # Boolean degree-one functions on Grassmann schemes
