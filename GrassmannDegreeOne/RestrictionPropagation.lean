@@ -87,6 +87,60 @@ structure LocalClassification {k n : ℕ}
   pointMarker : Grassmannian 𝔽 V n → Option (SignedPointMarker 𝔽 V)
   covectorMarker : Grassmannian 𝔽 V n → Option (Covector 𝔽 V)
 
+/-- The ambient marker choices which accompany a family of local trivial
+presentations.  These choices stay separate from local DOT: in particular,
+DOT produces a local covector but does not canonically extend it from a
+container to the ambient space. -/
+structure LocalMarkerAssignment (n : ℕ) where
+  pointMarker : Grassmannian 𝔽 V n → Option (SignedPointMarker 𝔽 V)
+  covectorMarker : Grassmannian 𝔽 V n → Option (Covector 𝔽 V)
+
+/-- Package the output of local DOT on every `n`-container as a
+`LocalClassification`.  The marker assignment is an explicit input and is
+copied unchanged, so the point and covector data required by Step 3 are not
+lost when the local trivial witnesses are chosen. -/
+noncomputable def localClassification_of_localDOT {k n : ℕ}
+    {f : Grassmannian 𝔽 V k → ℝ}
+    [Fintype (Point 𝔽 V)]
+    [∀ W : Grassmannian 𝔽 V n, Fintype (Point 𝔽 W.1)]
+    (hDOT : ∀ W : Grassmannian 𝔽 V n,
+      GrassmannDegreeOne.IsDOT 𝔽 W.1 k)
+    (hbool : IsBoolean 𝔽 V f) (hdegree : HasDegreeOne 𝔽 V f)
+    (markers : LocalMarkerAssignment 𝔽 V n) :
+    LocalClassification (n := n) 𝔽 V f where
+  trivialization W := by
+    let htrivial := Restriction.isTrivial_restrict_of_isDOT
+      W.1 (hDOT W) hbool hdegree
+    exact
+      { form := Classical.choose htrivial
+        realizes := Classical.choose_spec htrivial }
+  pointMarker := markers.pointMarker
+  covectorMarker := markers.covectorMarker
+
+@[simp]
+theorem localClassification_of_localDOT_pointMarker {k n : ℕ}
+    {f : Grassmannian 𝔽 V k → ℝ}
+    [Fintype (Point 𝔽 V)]
+    [∀ W : Grassmannian 𝔽 V n, Fintype (Point 𝔽 W.1)]
+    (hDOT : ∀ W : Grassmannian 𝔽 V n,
+      GrassmannDegreeOne.IsDOT 𝔽 W.1 k)
+    (hbool : IsBoolean 𝔽 V f) (hdegree : HasDegreeOne 𝔽 V f)
+    (markers : LocalMarkerAssignment 𝔽 V n) :
+    (localClassification_of_localDOT 𝔽 V hDOT hbool hdegree markers).pointMarker =
+      markers.pointMarker := rfl
+
+@[simp]
+theorem localClassification_of_localDOT_covectorMarker {k n : ℕ}
+    {f : Grassmannian 𝔽 V k → ℝ}
+    [Fintype (Point 𝔽 V)]
+    [∀ W : Grassmannian 𝔽 V n, Fintype (Point 𝔽 W.1)]
+    (hDOT : ∀ W : Grassmannian 𝔽 V n,
+      GrassmannDegreeOne.IsDOT 𝔽 W.1 k)
+    (hbool : IsBoolean 𝔽 V f) (hdegree : HasDegreeOne 𝔽 V f)
+    (markers : LocalMarkerAssignment 𝔽 V n) :
+    (localClassification_of_localDOT 𝔽 V hDOT hbool hdegree markers).covectorMarker =
+      markers.covectorMarker := rfl
+
 namespace LocalClassification
 
 variable {𝔽 V}
