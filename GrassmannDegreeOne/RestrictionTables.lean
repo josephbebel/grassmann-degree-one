@@ -37,6 +37,80 @@ def CovectorRestrictsTo (U : Submodule 𝔽 V) (k : ℕ)
     hyperplaneIndicator 𝔽 V r (Restriction.includeGrassmannian U W) =
       hyperplaneIndicator 𝔽 U s W
 
+/-- The coannihilator of the span of one functional is its ordinary kernel. -/
+theorem mem_span_dualCoannihilator_iff
+    {M : Type*} [AddCommGroup M] [Module 𝔽 M]
+    (φ : Module.Dual 𝔽 M) (x : M) :
+    x ∈ (𝔽 ∙ φ).dualCoannihilator ↔ φ x = 0 := by
+  rw [Submodule.mem_dualCoannihilator]
+  constructor
+  · intro h
+    exact h φ (Submodule.mem_span_singleton_self φ)
+  · intro hx ψ hψ
+    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hψ
+    simp [hx]
+
+/-- Restrict a representative functional along the inclusion of `U`, then
+projectivize it.  The nonzero hypothesis is exactly the nonvanishing branch of
+the restriction table. -/
+noncomputable def restrictedCovector (U : Submodule 𝔽 V) (r : Covector 𝔽 V)
+    (hr : U.subtype.dualMap r.rep ≠ 0) : Covector 𝔽 U :=
+  Projectivization.mk 𝔽 (U.subtype.dualMap r.rep) hr
+
+/-- Membership in the restricted hyperplane is the ambient hyperplane
+condition on the underlying vector. -/
+theorem mem_restrictedCovector_dualCoannihilator
+    (U : Submodule 𝔽 V) (r : Covector 𝔽 V)
+    (hr : U.subtype.dualMap r.rep ≠ 0) (x : U) :
+    x ∈ (restrictedCovector 𝔽 V U r hr).submodule.dualCoannihilator ↔
+      (x : V) ∈ r.submodule.dualCoannihilator := by
+  rw [restrictedCovector, Projectivization.submodule_mk,
+    Projectivization.submodule_eq,
+    mem_span_dualCoannihilator_iff, mem_span_dualCoannihilator_iff,
+    LinearMap.dualMap_apply]
+  rfl
+
+/-- The projectivized restricted functional has exactly the restricted
+hyperplane indicator. -/
+theorem restrictedCovector_restrictsTo
+    (U : Submodule 𝔽 V) (k : ℕ) (r : Covector 𝔽 V)
+    (hr : U.subtype.dualMap r.rep ≠ 0) :
+    CovectorRestrictsTo 𝔽 V U k r (restrictedCovector 𝔽 V U r hr) := by
+  classical
+  intro W
+  have hle :
+      (Restriction.includeGrassmannian U W).1 ≤
+          r.submodule.dualCoannihilator ↔
+        W.1 ≤ (restrictedCovector 𝔽 V U r hr).submodule.dualCoannihilator := by
+    constructor
+    · intro h x hx
+      apply (mem_restrictedCovector_dualCoannihilator 𝔽 V U r hr x).2
+      apply h
+      exact ⟨x, hx, rfl⟩
+    · intro h _ hy
+      obtain ⟨x, hx, rfl⟩ := hy
+      exact (mem_restrictedCovector_dualCoannihilator 𝔽 V U r hr x).1 (h hx)
+  simp only [hyperplaneIndicator]
+  rw [if_congr hle rfl rfl]
+
+/-- Either the functional vanishes on all of `U`, or its projectivized
+restriction supplies the nonconstant covector row. -/
+theorem covectorRestriction_dichotomy (U : Submodule 𝔽 V) (k : ℕ)
+    (r : Covector 𝔽 V) :
+    U ≤ r.submodule.dualCoannihilator ∨
+      ∃ s : Covector 𝔽 U, CovectorRestrictsTo 𝔽 V U k r s := by
+  classical
+  by_cases hr : U.subtype.dualMap r.rep = 0
+  · left
+    intro x hx
+    rw [Projectivization.submodule_eq,
+      mem_span_dualCoannihilator_iff]
+    have hzero := LinearMap.congr_fun hr (⟨x, hx⟩ : U)
+    simpa [LinearMap.dualMap_apply] using hzero
+  · right
+    exact ⟨restrictedCovector 𝔽 V U r hr,
+      restrictedCovector_restrictsTo 𝔽 V U k r hr⟩
+
 @[simp]
 theorem restrictsTo_zero (U : Submodule 𝔽 V) {k : ℕ} :
     RestrictsTo 𝔽 V U k (.zero : TrivialForm 𝔽 V k) .zero := by
