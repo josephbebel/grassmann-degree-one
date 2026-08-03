@@ -12,7 +12,7 @@ namespace GrassmannDegreeOne.ProjectiveRamsey
 
 open scoped LinearAlgebra.Projectivization
 
-variable (𝔽 : Type*) [Field 𝔽]
+variable (𝔽 : Type*) [Field 𝔽] [Finite 𝔽]
 
 /-- A coloring of the projective points of `𝔽ⁿ` has a monochromatic
 `m`-dimensional linear subspace. -/
@@ -22,7 +22,8 @@ def HasMonochromaticSubspace {n r m : ℕ}
     ∃ a : Fin r, ∀ p : Projectivization 𝔽 (Fin n → 𝔽),
       p.submodule ≤ W → color p = a
 
-/-- The projective-point case of the finite vector-space Ramsey theorem. -/
+/-- The projective-point case of the finite vector-space Ramsey theorem
+(Graham--Leeb--Rothschild).  Finiteness of the ground field is essential. -/
 def Statement : Prop :=
   ∀ (r m : ℕ), 0 < r →
     ∃ n : ℕ, ∀ color : Projectivization 𝔽 (Fin n → 𝔽) → Fin r,
