@@ -4,6 +4,7 @@ import GrassmannDegreeOne.Counterexample
 import GrassmannDegreeOne.GrassmannConnectivity
 import GrassmannDegreeOne.Johnson
 import GrassmannDegreeOne.ProjectiveRamsey
+import GrassmannDegreeOne.ProjectiveRamseyPigeonhole
 import GrassmannDegreeOne.Restriction
 
 /-!
