@@ -1,4 +1,4 @@
-import Mathlib.Data.ZMod.Basic
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Rat.Defs
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.Tactic.Abel
@@ -72,8 +72,17 @@ theorem quad_smul (a : F3) (v : Vec) : quad (a • v) = a ^ 2 * quad v := by
   ring
 
 private theorem sq_eq_one_of_ne : ∀ a : F3, a ≠ 0 → a ^ 2 = 1 := by
-  intro a
-  fin_cases a <;> norm_num
+  decide +kernel
+
+private theorem f3_three_eq_zero : (3 : F3) = 0 := by
+  decide +kernel
+
+private theorem f3_two_eq_neg_one : (2 : F3) = -1 := by
+  decide +kernel
+
+private theorem f3_eq_one_or_neg_one_of_ne :
+    ∀ a : F3, a ≠ 0 → a = 1 ∨ a = -1 := by
+  decide +kernel
 
 /-- The coefficient depends only on the projective point represented by `v`. -/
 theorem coefficient_smul :
@@ -103,14 +112,11 @@ excluded because an elliptic quadric contains no projective line. -/
 private theorem invariantValue_isBoolean :
     ∀ a b d : F3, a ≠ 0 ∨ b ≠ 0 ∨ d ≠ 0 →
       invariantValue a b d = 0 ∨ invariantValue a b d = 1 := by
-  intro a b d
-  fin_cases a <;> fin_cases b <;> fin_cases d <;>
-    norm_num [invariantValue, coefficientOfQuad]
+  decide +kernel
 
 private theorem two_squares_eq_zero :
     ∀ a b : F3, a ^ 2 + b ^ 2 = 0 → a = 0 ∧ b = 0 := by
-  intro a b
-  fin_cases a <;> fin_cases b <;> norm_num
+  decide +kernel
 
 /-- The possible supports of an isotropic vector.  This is an `81`-row table
 over four field elements, independent of the ambient vector enumeration. -/
@@ -119,8 +125,7 @@ private theorem isotropic_support :
       (w = 0 ∧ ((x = 0 ∧ y = 0 ∧ z = 0) ∨ (x ≠ 0 ∧ y ≠ 0 ∧ z ≠ 0))) ∨
       (w ≠ 0 ∧ ((x ≠ 0 ∧ y = 0 ∧ z = 0) ∨
         (x = 0 ∧ y ≠ 0 ∧ z = 0) ∨ (x = 0 ∧ y = 0 ∧ z ≠ 0))) := by
-  intro x y z w
-  fin_cases x <;> fin_cases y <;> fin_cases z <;> fin_cases w <;> norm_num
+  decide +kernel
 
 /-- The tangent plane at an isotropic point at infinity meets the quadric only
 in that point. -/
@@ -144,16 +149,14 @@ private theorem tangent_at_infinity {sx sy sz x y z w : F3}
     exact eq_neg_of_add_eq_zero_right (by simpa [add_assoc] using hsum)
   have hsquares : (X - Y) ^ 2 + w ^ 2 = 0 := by
     rw [hZ] at hquad
-    have hthree : (3 : F3) = 0 := by norm_num
-    linear_combination -hquad + (X ^ 2 + Y ^ 2) * hthree
+    linear_combination -hquad + (X ^ 2 + Y ^ 2) * f3_three_eq_zero
   rcases two_squares_eq_zero (X - Y) w hsquares with ⟨hXY, hw⟩
   have hXY' : X = Y := sub_eq_zero.mp hXY
   have hZX : Z = X := by
     rw [hZ, hXY']
-    have htwo : (2 : F3) = -1 := by norm_num
     calc
       -(Y + Y) = -(2 * Y) := by ring
-      _ = -((-1) * Y) := by rw [htwo]
+      _ = -((-1) * Y) := by rw [f3_two_eq_neg_one]
       _ = Y := by ring
   refine ⟨X, ?_, ?_, ?_, hw⟩
   · dsimp [X]
@@ -326,8 +329,7 @@ theorem value_shear :
   have h₁ : u + (u + v) = -(u - v) := by
     ext i
     change u i + (u i + v i) = -(u i - v i)
-    have hthree : (3 : F3) = 0 := by norm_num
-    linear_combination (u i) * hthree
+    linear_combination (u i) * f3_three_eq_zero
   have h₂ : u - (u + v) = -v := by abel
   rw [h₁, h₂, ← neg_one_smul F3 (u - v), ← neg_one_smul F3 v,
     coefficient_smul (-1) (u - v) (by norm_num), coefficient_smul (-1) v (by norm_num)]
@@ -337,8 +339,7 @@ theorem value_shear :
 theorem value_smul_left :
     ∀ (a : F3) (u v : Vec), a ≠ 0 → Independent u v → value (a • u) v = value u v := by
   intro a u v ha _
-  have ha' : a = 1 ∨ a = -1 := by
-    fin_cases a <;> norm_num at ha ⊢
+  have ha' : a = 1 ∨ a = -1 := f3_eq_one_or_neg_one_of_ne a ha
   rcases ha' with rfl | rfl
   · simp
   · unfold value
@@ -360,8 +361,7 @@ theorem f3_coefficient_pair_classes :
       (∃ t, t ≠ 0 ∧ a = 0 ∧ b = t) ∨
       (∃ t, t ≠ 0 ∧ a = t ∧ b = t) ∨
       (∃ t, t ≠ 0 ∧ a = t ∧ b = -t) := by
-  intro a b
-  fin_cases a <;> fin_cases b <;> norm_num
+  decide +kernel
 
 theorem Independent.left_ne (h : Independent u v) : u ≠ 0 := h.1
 
@@ -384,8 +384,12 @@ the corresponding two-vector family (listed in the order convenient for
 `linearIndependent_fin2`). -/
 theorem Independent.linearIndependent (h : Independent u v) :
     LinearIndependent F3 ![v, u] := by
-  apply linearIndependent_fin2.mpr
-  exact ⟨h.1, fun a ↦ (h.2.2 a).symm⟩
+  refine (linearIndependent_fin2 (K := F3) (f := ![v, u])).mpr ⟨?_, ?_⟩
+  · change u ≠ 0
+    exact h.1
+  · intro a
+    change a • u ≠ v
+    exact (h.2.2 a).symm
 
 /-! ## A finite, intrinsic check of nontriviality -/
 
@@ -455,19 +459,23 @@ private theorem six_witnesses_independent :
   decide +kernel
 
 private theorem value_a_eq_one : value a₁ a₂ = 1 := by
-  norm_num [value, coefficient, coefficientOfQuad, quad]
+  decide +kernel
 private theorem value_b_eq_one : value b₁ b₂ = 1 := by
-  norm_num [value, coefficient, coefficientOfQuad, quad]
+  decide +kernel
 private theorem value_c_eq_one : value c₁ c₂ = 1 := by
-  norm_num [value, coefficient, coefficientOfQuad, quad]
+  decide +kernel
 private theorem value_d_eq_zero : value d₁ d₂ = 0 := by
-  norm_num [value, coefficient, coefficientOfQuad, quad]
+  decide +kernel
 private theorem value_e_eq_zero : value e₁ e₂ = 0 := by
-  norm_num [value, coefficient, coefficientOfQuad, quad]
+  decide +kernel
 private theorem value_f_eq_zero : value f₁ f₂ = 0 := by
-  norm_num [value, coefficient, coefficientOfQuad, quad]
+  decide +kernel
 
 private def OrthogonalToLine (r u v : Vec) : Prop := dot u r = 0 ∧ dot v r = 0
+
+private instance (r u v : Vec) : Decidable (OrthogonalToLine r u v) := by
+  unfold OrthogonalToLine
+  infer_instance
 
 /-! Pairwise complementarity of the two triples of fixed witness lines.  Each
 check ranges over one vector only and contains no rational arithmetic. -/
@@ -499,14 +507,15 @@ private theorem dual_ef : ∀ r : Vec, r ≠ 0 →
 
 private theorem value_ne_zero : ¬SameLineFunction value (fun _ _ ↦ 0) := by
   intro hs
-  apply one_ne_zero
-  exact value_a_eq_one.symm.trans (hs a₁ a₂ six_witnesses_independent.1)
+  have h := hs a₁ a₂ six_witnesses_independent.1
+  rw [value_a_eq_one] at h
+  norm_num at h
 
 private theorem value_ne_one : ¬SameLineFunction value (fun _ _ ↦ 1) := by
   intro hs
-  apply zero_ne_one
-  exact value_d_eq_zero.symm.trans
-    (hs d₁ d₂ six_witnesses_independent.2.2.2.1)
+  have h := hs d₁ d₂ six_witnesses_independent.2.2.2.1
+  rw [value_d_eq_zero] at h
+  norm_num at h
 
 private theorem point_witnesses :
     ∀ p : Vec, p ≠ 0 →
@@ -538,9 +547,13 @@ private theorem dual_witnesses :
   by_cases ha : OrthogonalToLine r a₁ a₂
   · right
     have hb : ¬OrthogonalToLine r b₁ b₂ := fun hb ↦ dual_ab r hr ⟨ha, hb⟩
-    simp [value_b_eq_one, dualValue, OrthogonalToLine, hb]
+    have hb' : ¬(dot b₁ r = 0 ∧ dot b₂ r = 0) := by
+      simpa [OrthogonalToLine] using hb
+    simp [value_b_eq_one, dualValue, hb']
   · left
-    simp [value_a_eq_one, dualValue, OrthogonalToLine, ha]
+    have ha' : ¬(dot a₁ r = 0 ∧ dot a₂ r = 0) := by
+      simpa [OrthogonalToLine] using ha
+    simp [value_a_eq_one, dualValue, ha']
 
 private theorem one_sub_dual_witnesses :
     ∀ r : Vec, r ≠ 0 →
@@ -550,23 +563,33 @@ private theorem one_sub_dual_witnesses :
   by_cases hd : OrthogonalToLine r d₁ d₂
   · right
     have he : ¬OrthogonalToLine r e₁ e₂ := fun he ↦ dual_de r hr ⟨hd, he⟩
-    simp [value_e_eq_zero, dualValue, OrthogonalToLine, he]
+    have he' : ¬(dot e₁ r = 0 ∧ dot e₂ r = 0) := by
+      simpa [OrthogonalToLine] using he
+    simp [value_e_eq_zero, dualValue, he']
   · left
-    simp [value_d_eq_zero, dualValue, OrthogonalToLine, hd]
+    have hd' : ¬(dot d₁ r = 0 ∧ dot d₂ r = 0) := by
+      simpa [OrthogonalToLine] using hd
+    simp [value_d_eq_zero, dualValue, hd']
 
 private theorem orth_of_one_eq_point_add_dual {p r u v : Vec}
     (hval : value u v = 1) (hp : ¬MemSpan p u v)
     (heq : value u v = pointValue p u v + dualValue r u v) :
     OrthogonalToLine r u v := by
   by_contra hortho
-  simp [hval, pointValue, hp, dualValue, OrthogonalToLine, hortho] at heq
+  have hnot : ¬(dot u r = 0 ∧ dot v r = 0) := by
+    simpa [OrthogonalToLine] using hortho
+  rw [hval] at heq
+  simp [pointValue, hp, dualValue, hnot] at heq
 
 private theorem orth_of_zero_eq_one_sub_point_sub_dual {p r u v : Vec}
     (hval : value u v = 0) (hp : ¬MemSpan p u v)
     (heq : value u v = 1 - pointValue p u v - dualValue r u v) :
     OrthogonalToLine r u v := by
   by_contra hortho
-  simp [hval, pointValue, hp, dualValue, OrthogonalToLine, hortho] at heq
+  have hnot : ¬(dot u r = 0 ∧ dot v r = 0) := by
+    simpa [OrthogonalToLine] using hortho
+  rw [hval] at heq
+  simp [pointValue, hp, dualValue, hnot] at heq
 
 private theorem point_add_dual_witnesses :
     ∀ p r : Vec, p ≠ 0 → r ≠ 0 → dot p r ≠ 0 →
@@ -616,28 +639,33 @@ private theorem one_sub_point_sub_dual_witnesses :
 
 /-- The counterexample is not any of the eight trivial functions. -/
 theorem value_not_trivial : ¬IsTrivial value := by
-  rintro h0 | h1 | ⟨p, hp, hpoint⟩ | ⟨p, hp, hpoint⟩ |
-    ⟨r, hr, hdual⟩ | ⟨r, hr, hdual⟩ |
-    ⟨p, r, hp, hr, hpr, hsum⟩ | ⟨p, r, hp, hr, hpr, hsum⟩
+  intro h
+  rcases h with h0 | h1 | hpoint | hpointc | hdual | hdualc | hsum | hsumc
   · exact value_ne_zero h0
   · exact value_ne_one h1
-  · rcases point_witnesses p hp with hne | hne
+  · rcases hpoint with ⟨p, hp, hpoint⟩
+    rcases point_witnesses p hp with hne | hne
     · exact hne (hpoint a₁ a₂ six_witnesses_independent.1)
     · exact hne (hpoint b₁ b₂ six_witnesses_independent.2.1)
-  · rcases one_sub_point_witnesses p hp with hne | hne
+  · rcases hpointc with ⟨p, hp, hpoint⟩
+    rcases one_sub_point_witnesses p hp with hne | hne
     · exact hne (hpoint d₁ d₂ six_witnesses_independent.2.2.2.1)
     · exact hne (hpoint e₁ e₂ six_witnesses_independent.2.2.2.2.1)
-  · rcases dual_witnesses r hr with hne | hne
+  · rcases hdual with ⟨r, hr, hdual⟩
+    rcases dual_witnesses r hr with hne | hne
     · exact hne (hdual a₁ a₂ six_witnesses_independent.1)
     · exact hne (hdual b₁ b₂ six_witnesses_independent.2.1)
-  · rcases one_sub_dual_witnesses r hr with hne | hne
+  · rcases hdualc with ⟨r, hr, hdual⟩
+    rcases one_sub_dual_witnesses r hr with hne | hne
     · exact hne (hdual d₁ d₂ six_witnesses_independent.2.2.2.1)
     · exact hne (hdual e₁ e₂ six_witnesses_independent.2.2.2.2.1)
-  · rcases point_add_dual_witnesses p r hp hr hpr with hne | hne | hne
+  · rcases hsum with ⟨p, r, hp, hr, hpr, hsum⟩
+    rcases point_add_dual_witnesses p r hp hr hpr with hne | hne | hne
     · exact hne (hsum a₁ a₂ six_witnesses_independent.1)
     · exact hne (hsum b₁ b₂ six_witnesses_independent.2.1)
     · exact hne (hsum c₁ c₂ six_witnesses_independent.2.2.1)
-  · rcases one_sub_point_sub_dual_witnesses p r hp hr hpr with hne | hne | hne
+  · rcases hsumc with ⟨p, r, hp, hr, hpr, hsum⟩
+    rcases one_sub_point_sub_dual_witnesses p r hp hr hpr with hne | hne | hne
     · exact hne (hsum d₁ d₂ six_witnesses_independent.2.2.2.1)
     · exact hne (hsum e₁ e₂ six_witnesses_independent.2.2.2.2.1)
     · exact hne (hsum f₁ f₂ six_witnesses_independent.2.2.2.2.2)
