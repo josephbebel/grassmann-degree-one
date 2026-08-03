@@ -79,7 +79,10 @@ The root library currently exposes compiler-verified formalizations of:
   chart to an `AffineFlatIsolationWitness`, assuming the homogeneous
   reference subspace has zero coefficients; and
 - the post-four-value reflected-orientation dichotomy with an unconditional
-  top-or-hyperplane description of the zero/one coefficient locus.
+  top-or-hyperplane description of the zero/one coefficient locus; and
+- pointwise four-value line certificates, including complete classification
+  of the top-locus case as the zero vector or a single point delta, and exact
+  inside/outside value restrictions in the hyperplane-locus case.
 
 The remaining main-theorem work is concentrated in explicit geometric and
 post-Ramsey steps:
