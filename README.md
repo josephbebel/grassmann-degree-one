@@ -81,11 +81,17 @@ The root library currently exposes compiler-verified formalizations of:
   reference subspace has zero coefficients; and
 - the full prescribed-target affine isolation construction, deriving
   cross-layer uniformity from Boolean line sums rather than assuming it; and
+- a dimension-only global four-value theorem in the zero-reference branch,
+  with the initial Ramsey chart and transverse direction constructed from the
+  reference-space rank bound; and
 - the post-four-value reflected-orientation dichotomy with an unconditional
   top-or-hyperplane description of the zero/one coefficient locus; and
 - pointwise four-value line certificates, including complete classification
   of the top-locus case as the zero vector or a single point delta, and exact
-  inside/outside value restrictions in the hyperplane-locus case.
+  inside/outside value restrictions in the hyperplane-locus case; and
+- the unconditional global hyperplane-locus classification in ambient rank
+  at least three: zero on the hyperplane and `1/q` outside, with at most one
+  exceptional outside coefficient `-(q-1)/q`.
 
 The remaining main-theorem work is concentrated in explicit geometric and
 post-Ramsey steps:
