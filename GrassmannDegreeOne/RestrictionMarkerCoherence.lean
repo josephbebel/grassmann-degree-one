@@ -82,6 +82,46 @@ def CodimensionOnePolarityUnique (universeWitness : Type uᵥ) (k : ℕ) : Prop 
   ∀ (M : Type uᵥ) [AddCommGroup M] [Module 𝔽 M] [FiniteDimensional 𝔽 M],
     Module.finrank 𝔽 M = k + 1 → PolarityUnique 𝔽 M k
 
+/-- Finite-field reduction of the boundary problem to one numerical
+incidence statement.  The support is taken among the `k`-hyperplanes of a
+`(k+1)`-space.
+
+For a field of order `q`, the four possible positive support sizes are
+`0`, `[k]_q`, `[k+1]_q - 1`, and `q^k - 1`; the four negative sizes are
+`[k+1]_q`, `q^k`, `1`, and `[k]_q + 1`.  For `k ≥ 2` these lists are disjoint.
+Thus this predicate reduces the boundary to standard projective incidence
+counts rather than another geometric separation matrix. -/
+def CodimensionOneSupportCardinalitySeparated [Finite 𝔽]
+    (universeWitness : Type uᵥ) (k : ℕ) : Prop :=
+  ∀ (M : Type uᵥ) [AddCommGroup M] [Module 𝔽 M] [FiniteDimensional 𝔽 M],
+    Module.finrank 𝔽 M = k + 1 →
+      ∀ t s : TrivialForm 𝔽 M k,
+        polarity 𝔽 M t ≠ polarity 𝔽 M s →
+          Nat.card {W : Grassmannian 𝔽 M k //
+            eval (𝔽 := 𝔽) (V := M) t W = 1} ≠
+          Nat.card {W : Grassmannian 𝔽 M k //
+            eval (𝔽 := 𝔽) (V := M) s W = 1}
+
+/-- Distinct support cardinalities give boundary polarity uniqueness. -/
+theorem codimensionOnePolarityUnique_of_supportCardinalitySeparated
+    [Finite 𝔽] {k : ℕ}
+    (hcard : CodimensionOneSupportCardinalitySeparated 𝔽 V k) :
+    CodimensionOnePolarityUnique 𝔽 V k := by
+  intro M _ _ _ hdim t s heval
+  by_contra hpol
+  apply hcard M hdim t s hpol
+  let e :
+      {W : Grassmannian 𝔽 M k //
+        eval (𝔽 := 𝔽) (V := M) t W = 1} ≃
+      {W : Grassmannian 𝔽 M k //
+        eval (𝔽 := 𝔽) (V := M) s W = 1} := {
+    toFun W := ⟨W.1, (heval W.1).symm.trans W.2⟩
+    invFun W := ⟨W.1, (heval W.1).trans W.2⟩
+    left_inv W := by cases W; rfl
+    right_inv W := by cases W; rfl
+  }
+  exact Nat.card_congr e
+
 end TrivialForm
 
 /-- A local classification with no arbitrary marker annotations.  Both
@@ -193,6 +233,19 @@ theorem coordinateRestrictionStep3_of_codimensionOnePolarityUnique
   exact edgePolarity_eq_of_common_presentations data hWW'
     P.leftForm P.rightForm hunique P.evaluationsEqual
     P.left_polarity P.right_polarity
+
+/-- Finite-field Step 3 phrased using only the remaining support-cardinality
+calculation on projective hyperplanes. -/
+theorem coordinateRestrictionStep3_of_supportCardinalitySeparated
+    [Finite 𝔽] [FiniteDimensional 𝔽 V]
+    (data : LocalClassification (n := n) 𝔽 V f)
+    (h2k : 2 ≤ k) (hkn : k + 2 ≤ n)
+    (hcard : TrivialForm.CodimensionOneSupportCardinalitySeparated 𝔽 V k) :
+    data.EdgePolarityInvariant :=
+  coordinateRestrictionStep3_of_codimensionOnePolarityUnique
+    data h2k hkn
+      (TrivialForm.codimensionOnePolarityUnique_of_supportCardinalitySeparated
+        𝔽 V hcard)
 
 /-- The coherent classification inherits the boundary-reduced Step 3 theorem
 after forgetting only the unavailable ambient extensions of its markers. -/
