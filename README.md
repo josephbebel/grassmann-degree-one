@@ -94,7 +94,10 @@ The root library currently exposes compiler-verified formalizations of:
   inside/outside value restrictions in the hyperplane-locus case; and
 - the unconditional global hyperplane-locus classification in ambient rank
   at least three: zero on the hyperplane and `1/q` outside, with at most one
-  exceptional outside coefficient `-(q-1)/q`.
+  exceptional outside coefficient `-(q-1)/q`; and
+- the complete coefficient-placement-to-trivial-form endpoint, including
+  rational-to-real expansion identities and Boolean complementation, reducing
+  line-DOT only to construction of the packaged oriented line data.
 
 The remaining main-theorem work is concentrated in explicit geometric and
 post-Ramsey steps:
