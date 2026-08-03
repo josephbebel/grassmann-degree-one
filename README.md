@@ -67,11 +67,19 @@ The root library currently exposes compiler-verified formalizations of:
 - projective-covector indicator injectivity and covector recovery for mixed
   forms, together with the basis-exchange argument recovering both mixed-form
   parameters unconditionally in the stable range; and
+- full same-polarity uniqueness of both canonical point and covector markers
+  across all trivial-form constructor pairs, including preservation of a
+  present marker under restriction; and
 - the Step 2 reduction from the six line patterns to a zero/one projective
   locus of codimension at most one, including unconditional proofs of the
   projective realization and codimension principles; and
 - an explicit affine-plus-infinity chart and incidence-sum decomposition for
-  every projective line presented by two independent vectors.
+  every projective line presented by two independent vectors; and
+- the complete one-line arithmetic handoff from the `r = 1` affine Ramsey
+  chart to an `AffineFlatIsolationWitness`, assuming the homogeneous
+  reference subspace has zero coefficients; and
+- the post-four-value reflected-orientation dichotomy with an unconditional
+  top-or-hyperplane description of the zero/one coefficient locus.
 
 The remaining main-theorem work is concentrated in explicit geometric and
 post-Ramsey steps:
