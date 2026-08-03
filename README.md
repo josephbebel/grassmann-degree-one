@@ -23,6 +23,8 @@ The root library currently exposes compiler-verified formalizations of:
   finite-dimensional reference spaces;
 - compatible finite iteration of affine Ramsey across a prescribed list of
   nonzero scalar layers;
+- coefficient-palette instantiation of that iteration, producing homogeneous
+  layers for every nonzero field scalar;
 - projective-point Ramsey via a layered affine construction and pigeonhole;
 - the intrinsic nontrivial Boolean degree-one function on `J₃(4,2)`;
 - Proposition 5.1: degree-one triviality of `J₂(4,2)`, including intrinsic
@@ -56,7 +58,8 @@ The root library currently exposes compiler-verified formalizations of:
 - formal reductions of four-value coefficient isolation and global
   line/plane type propagation to their precise remaining local hypotheses;
 - the reflected-palette coprimality and endpoint argument, reducing line
-  no-mixing to one cleared-denominator sum identity; and
+  no-mixing to Boolean rational line sums, including the cleared-denominator
+  finite-sum calculation; and
 - projective-point indicator injectivity and same-polarity marker uniqueness
   for pure point and pure complemented-point presentations.
 
@@ -65,12 +68,10 @@ post-Ramsey steps:
 
 - adjacent-container marker identification and reconstruction from a
   propagated point or covector in restriction Step 3 (in particular,
-  same-polarity uniqueness for mixed point--hyperplane markers on the common
-  intersection);
-- connecting the verified iterated affine-layer theorem to quantized
-  projective coefficients and the final isolating-line chart; and
-- finite-sum bookkeeping deriving the reflected-palette cleared-denominator
-  identity from Boolean line sums.
+  the remaining cross-incident mixed point--hyperplane case and covector
+  recovery on the common intersection); and
+- the zero-layer refinement and final two-line projective chart converting
+  the homogeneous affine layers into an isolating-line witness.
 
 ## Building
 
