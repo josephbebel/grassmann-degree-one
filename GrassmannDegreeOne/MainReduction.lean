@@ -26,7 +26,7 @@ def CoordinateRestrictionStep3 : Prop :=
 
 /-- DOT is preserved by Grassmannian duality. -/
 def CoordinateDOTDuality : Prop :=
-  ∀ a b : ℕ,
+  ∀ a b : ℕ, 0 < a → 0 < b →
     CoordinateDOT K (a + b) b → CoordinateDOT K (b + a) a
 
 /-- The large-dimension base case supplied by the coefficient and Ramsey
@@ -55,16 +55,16 @@ theorem exists_main_bound_of_eventuallyLineDOT
   by_cases hAa : A ≤ a
   · have h₁ : CoordinateDOT K (a + 2) 2 :=
       hstep3 hA (by omega) hAa hbase0
-    have h₂ : CoordinateDOT K (2 + a) a := hduality a 2 h₁
+    have h₂ : CoordinateDOT K (2 + a) a := hduality a 2 (by omega) (by omega) h₁
     have h₃ : CoordinateDOT K (k + a) a :=
       hstep3 (a := 2) (b := a) (a' := k) (by omega) ha hk h₂
-    have h₄ : CoordinateDOT K (a + k) k := hduality k a h₃
+    have h₄ : CoordinateDOT K (a + k) k := hduality k a (by omega) (by omega) h₃
     simpa [hsum] using h₄
   · have hAk : A ≤ k := by
       omega
     have h₁ : CoordinateDOT K (k + 2) 2 :=
       hstep3 hA (by omega) hAk hbase0
-    have h₂ : CoordinateDOT K (2 + k) k := hduality k 2 h₁
+    have h₂ : CoordinateDOT K (2 + k) k := hduality k 2 (by omega) (by omega) h₁
     have h₃ : CoordinateDOT K (a + k) k :=
       hstep3 (a := 2) (b := k) (a' := a) (by omega) hk ha h₂
     simpa [hsum] using h₃
