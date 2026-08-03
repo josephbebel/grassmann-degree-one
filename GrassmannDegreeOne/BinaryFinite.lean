@@ -236,13 +236,35 @@ def PlaneZCodeClassification : Prop :=
       (∑ p ∈ pg4LinePoints r s, (code p).value) = 1) →
     IsCPlusPattern fun p ↦ (code p).value
 
+def CPlusLineNoTwoOnesProperty : Prop := ∀ a b c : CPlusCoeff,
+  (a.value + b.value + c.value = 0 ∨ a.value + b.value + c.value = 1) →
+  ¬((a = .one ∧ b = .one) ∨ (a = .one ∧ c = .one) ∨
+    (b = .one ∧ c = .one))
+
+def CPlusLineTwoNegForceOneProperty : Prop := ∀ a b c : CPlusCoeff,
+  (a.value + b.value + c.value = 0 ∨ a.value + b.value + c.value = 1) →
+  ((a = .negHalf ∧ b = .negHalf) → c = .one) ∧
+  ((a = .negHalf ∧ c = .negHalf) → b = .one) ∧
+  ((b = .negHalf ∧ c = .negHalf) → a = .one)
+
 theorem cplus_line_z_count : CPlusLineZCountProperty := by
+  unfold CPlusLineZCountProperty
   native_decide
 
 theorem cplus_line_atMostOne_one : CPlusLineAtMostOneProperty := by
+  unfold CPlusLineAtMostOneProperty
   native_decide
 
 theorem cplus_line_one_forces_negHalf : CPlusLineOneForcesNegHalfProperty := by
+  unfold CPlusLineOneForcesNegHalfProperty
+  native_decide
+
+theorem cplus_line_no_two_ones : CPlusLineNoTwoOnesProperty := by
+  unfold CPlusLineNoTwoOnesProperty
+  native_decide
+
+theorem cplus_line_two_neg_force_one : CPlusLineTwoNegForceOneProperty := by
+  unfold CPlusLineTwoNegForceOneProperty
   native_decide
 
 /-! The remaining finite checks are color-independent incidence witnesses.
@@ -250,12 +272,15 @@ They are stated separately so each certificate is small and reusable by the
 symbolic closure proof in `Binary.lean`. -/
 
 theorem pair_mem_line : PairMemLineProperty := by
+  unfold PairMemLineProperty
   native_decide
 
 theorem line_meets_plane : LineMeetsPlaneProperty := by
+  unfold LineMeetsPlaneProperty
   native_decide
 
 theorem line_in_plane_of_pair : LineInPlaneOfPairProperty := by
+  unfold LineInPlaneOfPairProperty
   native_decide
 
 
