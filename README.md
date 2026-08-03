@@ -65,20 +65,21 @@ The root library currently exposes compiler-verified formalizations of:
 - projective-point indicator injectivity and same-polarity marker uniqueness
   for pure point and pure complemented-point presentations;
 - projective-covector indicator injectivity and covector recovery for mixed
-  forms after their point parameter is known; and
+  forms, together with the basis-exchange argument recovering both mixed-form
+  parameters unconditionally in the stable range; and
 - the Step 2 reduction from the six line patterns to a zero/one projective
-  locus of codimension at most one, conditional on two standard projective
-  realization principles.
+  locus of codimension at most one, including unconditional proofs of the
+  projective realization and codimension principles; and
+- an explicit affine-plus-infinity chart and incidence-sum decomposition for
+  every projective line presented by two independent vectors.
 
 The remaining main-theorem work is concentrated in explicit geometric and
 post-Ramsey steps:
 
 - adjacent-container marker identification and reconstruction from a
-  propagated point or covector in restriction Step 3 (in particular,
-  the remaining cross-incident mixed point--hyperplane case and covector
-  recovery on the common intersection); and
-- the zero-layer refinement and final two-line projective chart converting
-  the homogeneous affine layers into an isolating-line witness.
+  propagated point or covector in restriction Step 3; and
+- composing the two explicit projective-line charts with the homogeneous
+  affine layers to produce the final isolating-line witness.
 
 ## Building
 

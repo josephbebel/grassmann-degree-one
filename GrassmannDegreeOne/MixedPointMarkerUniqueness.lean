@@ -1,5 +1,6 @@
 import GrassmannDegreeOne.PurePointMarkerSamePolarity
 import GrassmannDegreeOne.CovectorIndicatorInjectivity
+import GrassmannDegreeOne.PointOmitEscapeBasisExchange
 
 /-!
 # Recovering the point parameter of mixed forms
@@ -41,6 +42,20 @@ theorem exists_point_omit_escape_of_nonincident
     exists_grassmannian_containing_point_omitting_point
       K p q hpq h1k hkM
   exact ⟨W, hpW, hqW, fun hWr => hpr (hpW.trans hWr)⟩
+
+/-- The basis exchange discharges the three-condition realization throughout
+the target range. -/
+theorem pointOmitEscapeRealization_finiteDimensional
+    {M : Type*} [AddCommGroup M] [Module K M] [FiniteDimensional K M]
+    {k : ℕ} (h2k : 2 ≤ k)
+    (hkM : k + 1 ≤ Module.finrank K M) :
+    PointOmitEscapeRealization K M k := by
+  intro p q r hpq hqr
+  by_cases hpr : Incident K M p r
+  · exact exists_grassmannian_point_mem_point_not_mem_not_le_kernel
+      K p q r hpq hpr hqr h2k hkM
+  · exact exists_point_omit_escape_of_nonincident
+      K p q r hpq hpr (by omega) hkM
 
 /-- Mixed point recovery is unconditional whenever at least one cross
 incidence is absent.  Thus the only geometric residual is the case
@@ -216,5 +231,44 @@ theorem covector_eq_of_pointHyperplaneComplement_evaluationsEqual_of_point_eq
   have h := heval W
   simp only [TrivialForm.eval] at h
   linarith
+
+/-- In the target range, equal negative mixed forms recover both projective
+parameters. -/
+theorem point_and_covector_eq_of_pointHyperplane_evaluationsEqual
+    {M : Type*} [AddCommGroup M] [Module K M] [FiniteDimensional K M]
+    {k : ℕ} (p q : Point K M) (r s : Covector K M)
+    (hpr : ¬Incident K M p r) (hqs : ¬Incident K M q s)
+    (h2k : 2 ≤ k) (hkM : k + 1 ≤ Module.finrank K M)
+    (heval : TrivialForm.EvaluationsEqual K M
+      (.pointHyperplane p r hpr : TrivialForm K M k)
+      (.pointHyperplane q s hqs)) :
+    p = q ∧ r = s := by
+  have hrealize : PointOmitEscapeRealization K M k :=
+    pointOmitEscapeRealization_finiteDimensional K h2k hkM
+  have hpq : p = q := point_eq_of_pointHyperplane_evaluationsEqual K hrealize
+    p q r s hpr hqs heval
+  exact ⟨hpq,
+    covector_eq_of_pointHyperplane_evaluationsEqual_of_point_eq K
+      p q r s hpr hqs hpq (by omega) hkM heval⟩
+
+/-- In the target range, equal positive complemented mixed forms recover both
+projective parameters. -/
+theorem point_and_covector_eq_of_pointHyperplaneComplement_evaluationsEqual
+    {M : Type*} [AddCommGroup M] [Module K M] [FiniteDimensional K M]
+    {k : ℕ} (p q : Point K M) (r s : Covector K M)
+    (hpr : ¬Incident K M p r) (hqs : ¬Incident K M q s)
+    (h2k : 2 ≤ k) (hkM : k + 1 ≤ Module.finrank K M)
+    (heval : TrivialForm.EvaluationsEqual K M
+      (.pointHyperplaneComplement p r hpr : TrivialForm K M k)
+      (.pointHyperplaneComplement q s hqs)) :
+    p = q ∧ r = s := by
+  have hrealize : PointOmitEscapeRealization K M k :=
+    pointOmitEscapeRealization_finiteDimensional K h2k hkM
+  have hpq : p = q :=
+    point_eq_of_pointHyperplaneComplement_evaluationsEqual K
+    hrealize p q r s hpr hqs heval
+  exact ⟨hpq,
+    covector_eq_of_pointHyperplaneComplement_evaluationsEqual_of_point_eq K
+      p q r s hpr hqs hpq (by omega) hkM heval⟩
 
 end GrassmannDegreeOne
