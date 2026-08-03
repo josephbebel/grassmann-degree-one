@@ -55,6 +55,8 @@ The root library currently exposes compiler-verified formalizations of:
   restriction propagation;
 - ambient extension of local covectors and marker propagation across the
   fixed-point and nonvanishing graphs; and
+- exact local functional families, and projective covector families with
+  coherent scales, glue to one ambient functional/covector; and
 - the finite-field boundary input to coordinate restriction Step 3, leaving
   ambient marker gluing as its only hypothesis; and
 - formal reductions of four-value coefficient isolation and global
@@ -83,7 +85,8 @@ The root library currently exposes compiler-verified formalizations of:
   cross-layer uniformity from Boolean line sums rather than assuming it; and
 - a dimension-only global four-value theorem in the zero-reference branch,
   with the initial Ramsey chart and transverse direction constructed from the
-  reference-space rank bound; and
+  reference-space rank bound, plus Boolean-complement normalization covering
+  the nonzero homogeneous-reference branch; and
 - the post-four-value reflected-orientation dichotomy with an unconditional
   top-or-hyperplane description of the zero/one coefficient locus; and
 - pointwise four-value line certificates, including complete classification
