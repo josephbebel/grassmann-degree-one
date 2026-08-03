@@ -415,22 +415,28 @@ noncomputable def CommonIntersectionPresentations.ofRestrictions
     (RightRestrictionTransport.ofRestriction data W W' rightForm hright
       hrightPolarity)
 
-/-- An `AdjacentPolarityComparison` contains the two restrictions needed
-above.  Its current interface does not identify the polarities of the
-restricted forms with `intersectionPolarity`; the two hypotheses below are
-exactly that missing table information. -/
+/-- A strengthened `AdjacentPolarityComparison` contains all the restriction
+and polarity information needed above. -/
 noncomputable def CommonIntersectionPresentations.ofComparison
     (data : LocalClassification (n := n) 𝔽 V f)
     (W W' : Grassmannian 𝔽 V n)
-    (C : AdjacentPolarityComparison 𝔽 V data W W')
-    (hleftForm : TrivialForm.polarity 𝔽
-      (leftIntersection 𝔽 V W W') C.leftForm = C.intersectionPolarity)
-    (hrightForm : TrivialForm.polarity 𝔽
-      (rightIntersection 𝔽 V W W') C.rightForm = C.intersectionPolarity) :
+    (C : AdjacentPolarityComparison 𝔽 V data W W') :
     CommonIntersectionPresentations (𝔽 := 𝔽) (V := V) data W W' :=
   CommonIntersectionPresentations.ofRestrictions data W W'
     C.leftForm C.rightForm C.left_restricts C.right_restricts
-    (C.left_eq.trans hleftForm.symm) (C.right_eq.trans hrightForm.symm)
+    (C.left_eq.trans C.left_form_eq.symm)
+    (C.right_eq.trans C.right_form_eq.symm)
+
+/-- The complete restriction table gives common-intersection presentations
+for every pair of containers, without marker or coherence assumptions. -/
+noncomputable def CommonIntersectionPresentations.ofRestrictionTable
+    (data : LocalClassification (n := n) 𝔽 V f)
+    (W W' : Grassmannian 𝔽 V n) :
+    CommonIntersectionPresentations (𝔽 := 𝔽) (V := V) data W W' :=
+  let R := AdjacentRestrictionPresentations.ofRestrictionTable 𝔽 V data W W'
+  CommonIntersectionPresentations.ofRestrictions data W W'
+    R.leftForm R.rightForm R.left_restricts R.right_restricts
+    R.left_polarity R.right_polarity
 
 namespace CommonIntersectionPresentations
 
@@ -469,6 +475,19 @@ theorem edgePolarityInvariant_of_commonIntersectionPresentations
   exact edgePolarity_eq_of_common_presentations data hWW'
     P.leftForm P.rightForm hunique P.evaluationsEqual
     P.left_polarity P.right_polarity
+
+/-- Restriction Step 3 in the stable codimension-two range.  The complete
+restriction table supplies the two common presentations unconditionally;
+`k + 3 ≤ n` is used only because the adjacent intersection has dimension
+`n - 1`, where polarity uniqueness needs codimension at least two. -/
+theorem coordinateRestrictionStep3
+    [FiniteDimensional 𝔽 V]
+    (data : LocalClassification (n := n) 𝔽 V f)
+    (h2k : 2 ≤ k) (hkn : k + 3 ≤ n) :
+    data.EdgePolarityInvariant :=
+  edgePolarityInvariant_of_commonIntersectionPresentations data h2k hkn
+    (fun {W W'} _ =>
+      CommonIntersectionPresentations.ofRestrictionTable data W W')
 
 /-- Consequently the chosen local trivializations have one polarity on every
 `n`-container. -/
