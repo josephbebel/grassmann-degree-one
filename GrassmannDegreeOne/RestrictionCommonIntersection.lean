@@ -1,4 +1,5 @@
 import GrassmannDegreeOne.TrivialFormUniqueness
+import GrassmannDegreeOne.GrassmannDuality
 
 /-!
 # Common-intersection presentations for restriction Step 3
@@ -20,6 +21,139 @@ namespace RestrictionTable
 
 variable {𝔽 V}
 variable {k n : ℕ} {f : Grassmannian 𝔽 V k → ℝ}
+
+section LinearEquivTransport
+
+variable {M N : Type*}
+variable [AddCommGroup M] [Module 𝔽 M]
+variable [AddCommGroup N] [Module 𝔽 N]
+
+/-- A linear equivalence transports fixed-dimensional subspaces without
+changing their dimension. -/
+def linearEquivGrassmannian (e : M ≃ₗ[𝔽] N)
+    (X : Grassmannian 𝔽 M k) : Grassmannian 𝔽 N k :=
+  ⟨X.1.map (e : M →ₗ[𝔽] N),
+    (LinearEquiv.finrank_map_eq e X.1).trans X.2⟩
+
+/-- Pull a projective point back along a linear equivalence. -/
+noncomputable def pullPoint (e : M ≃ₗ[𝔽] N) (p : Point 𝔽 N) : Point 𝔽 M :=
+  Projectivization.map (e.symm : N →ₗ[𝔽] M) e.symm.injective p
+
+/-- Pull a projective covector back along a linear equivalence. -/
+noncomputable def pullCovector (e : M ≃ₗ[𝔽] N)
+    (r : Covector 𝔽 N) : Covector 𝔽 M :=
+  Projectivization.map (e.dualMap : Module.Dual 𝔽 N →ₗ[𝔽]
+    Module.Dual 𝔽 M) e.dualMap.injective r
+
+theorem memSubspace_pullPoint_iff (e : M ≃ₗ[𝔽] N) (p : Point 𝔽 N)
+    (X : Grassmannian 𝔽 M k) :
+    memSubspace 𝔽 M (pullPoint e p) X.1 ↔
+      memSubspace 𝔽 N p (linearEquivGrassmannian e X).1 := by
+  induction p using Projectivization.ind with
+  | h v hv =>
+      rw [pullPoint, Projectivization.map_mk]
+      simp only [memSubspace, Projectivization.submodule_mk,
+        Submodule.span_singleton_le_iff_mem, linearEquivGrassmannian]
+      change e.symm v ∈ X.1 ↔
+        v ∈ X.1.map (e : M →ₗ[𝔽] N)
+      rw [Submodule.mem_map]
+      constructor
+      · intro hx
+        exact ⟨e.symm v, hx, by simp⟩
+      · rintro ⟨x, hx, heq⟩
+        have : x = e.symm v := by
+          apply e.injective
+          simpa using heq
+        simpa [this] using hx
+
+theorem mem_pullCovector_dualCoannihilator_iff
+    (e : M ≃ₗ[𝔽] N) (r : Covector 𝔽 N) (x : M) :
+    x ∈ (pullCovector e r).submodule.dualCoannihilator ↔
+      e x ∈ r.submodule.dualCoannihilator := by
+  induction r using Projectivization.ind with
+  | h φ hφ =>
+      rw [pullCovector, Projectivization.map_mk]
+      simp only [Projectivization.submodule_mk,
+        mem_span_dualCoannihilator_iff]
+      change (LinearMap.dualMap (e : M →ₗ[𝔽] N) φ) x = 0 ↔
+        φ (e x) = 0
+      rfl
+
+theorem pointIndicator_pullPoint (e : M ≃ₗ[𝔽] N) (p : Point 𝔽 N)
+    (X : Grassmannian 𝔽 M k) :
+    pointIndicator 𝔽 M (pullPoint e p) X =
+      pointIndicator 𝔽 N p (linearEquivGrassmannian e X) := by
+  classical
+  simp only [pointIndicator]
+  rw [if_congr (memSubspace_pullPoint_iff e p X) rfl rfl]
+
+theorem hyperplaneIndicator_pullCovector
+    (e : M ≃ₗ[𝔽] N) (r : Covector 𝔽 N)
+    (X : Grassmannian 𝔽 M k) :
+    hyperplaneIndicator 𝔽 M (pullCovector e r) X =
+      hyperplaneIndicator 𝔽 N r (linearEquivGrassmannian e X) := by
+  classical
+  simp only [hyperplaneIndicator]
+  apply if_congr
+  · constructor
+    · intro h y hy
+      rcases hy with ⟨x, hx, rfl⟩
+      exact (mem_pullCovector_dualCoannihilator_iff e r x).1 (h hx)
+    · intro h x hx
+      apply (mem_pullCovector_dualCoannihilator_iff e r x).2
+      exact h ⟨x, hx, rfl⟩
+  · rfl
+  · rfl
+
+theorem incident_pull_iff (e : M ≃ₗ[𝔽] N)
+    (p : Point 𝔽 N) (r : Covector 𝔽 N) :
+    Incident 𝔽 M (pullPoint e p) (pullCovector e r) ↔
+      Incident 𝔽 N p r := by
+  induction p using Projectivization.ind with
+  | h v hv =>
+      induction r using Projectivization.ind with
+      | h φ hφ =>
+          rw [pullPoint, pullCovector, Projectivization.map_mk,
+            Projectivization.map_mk]
+          simp only [Incident, Projectivization.submodule_mk,
+            Submodule.span_le, Set.singleton_subset_iff,
+            SetLike.mem_coe]
+          rw [mem_span_dualCoannihilator_iff,
+            mem_span_dualCoannihilator_iff]
+          simp
+
+/-- Pull a trivial form back along a linear equivalence. -/
+noncomputable def pullTrivialForm (e : M ≃ₗ[𝔽] N) :
+    TrivialForm 𝔽 N k → TrivialForm 𝔽 M k
+  | .zero => .zero
+  | .one => .one
+  | .point p => .point (pullPoint e p)
+  | .pointComplement p => .pointComplement (pullPoint e p)
+  | .hyperplane r => .hyperplane (pullCovector e r)
+  | .hyperplaneComplement r => .hyperplaneComplement (pullCovector e r)
+  | .pointHyperplane p r h =>
+      .pointHyperplane (pullPoint e p) (pullCovector e r)
+        (fun h' => h ((incident_pull_iff e p r).1 h'))
+  | .pointHyperplaneComplement p r h =>
+      .pointHyperplaneComplement (pullPoint e p) (pullCovector e r)
+        (fun h' => h ((incident_pull_iff e p r).1 h'))
+
+theorem eval_pullTrivialForm (e : M ≃ₗ[𝔽] N)
+    (t : TrivialForm 𝔽 N k) (X : Grassmannian 𝔽 M k) :
+    TrivialForm.eval (𝔽 := 𝔽) (V := M) (pullTrivialForm e t) X =
+      TrivialForm.eval (𝔽 := 𝔽) (V := N) t
+        (linearEquivGrassmannian e X) := by
+  cases t <;>
+    simp only [pullTrivialForm, TrivialForm.eval,
+      pointIndicator_pullPoint, hyperplaneIndicator_pullCovector]
+
+theorem polarity_pullTrivialForm (e : M ≃ₗ[𝔽] N)
+    (t : TrivialForm 𝔽 N k) :
+    TrivialForm.polarity 𝔽 M (pullTrivialForm e t) =
+      TrivialForm.polarity 𝔽 N t := by
+  cases t <;> rfl
+
+end LinearEquivTransport
 
 /-- Include a `k`-subspace of the left model of `W ∩ W'` back into the
 ambient space. -/
@@ -48,12 +182,8 @@ model to the right subtype model. -/
 def transportIntersectionGrassmannian (W W' : Grassmannian 𝔽 V n)
     (X : Grassmannian 𝔽 (leftIntersection 𝔽 V W W') k) :
     Grassmannian 𝔽 (rightIntersection 𝔽 V W W') k :=
-  ⟨X.1.map (intersectionLinearEquiv (𝔽 := 𝔽) (V := V) W W' :
-      leftIntersection 𝔽 V W W' →ₗ[𝔽]
-        rightIntersection 𝔽 V W W'),
-    (LinearEquiv.finrank_map_eq
-      (intersectionLinearEquiv (𝔽 := 𝔽) (V := V) W W') X.1).trans
-      X.2⟩
+  linearEquivGrassmannian
+    (intersectionLinearEquiv (𝔽 := 𝔽) (V := V) W W') X
 
 /-- Include the transported right-model subspace back into the ambient
 space.  The equality with `commonAmbientGrassmannian` is isolated in
@@ -64,6 +194,25 @@ def rightCommonAmbientGrassmannian (W W' : Grassmannian 𝔽 V n)
   Restriction.includeGrassmannian W'.1
     (Restriction.includeGrassmannian (rightIntersection 𝔽 V W W')
       (transportIntersectionGrassmannian (𝔽 := 𝔽) (V := V) W W' X))
+
+/-- Both routes from the left intersection model back to the ambient space
+send a vector to the same underlying vector. -/
+theorem rightCommonAmbientGrassmannian_eq
+    (W W' : Grassmannian 𝔽 V n)
+    (X : Grassmannian 𝔽 (leftIntersection 𝔽 V W W') k) :
+    rightCommonAmbientGrassmannian (𝔽 := 𝔽) (V := V) W W' X =
+      commonAmbientGrassmannian (𝔽 := 𝔽) (V := V) W W' X := by
+  apply Subtype.ext
+  ext v
+  simp only [rightCommonAmbientGrassmannian, commonAmbientGrassmannian,
+    Restriction.includeGrassmannian, transportIntersectionGrassmannian,
+    linearEquivGrassmannian, Submodule.mem_map]
+  constructor
+  · rintro ⟨a, ⟨b, ⟨x, hx, rfl⟩, rfl⟩, rfl⟩
+    exact ⟨x.1, ⟨x, hx, rfl⟩, rfl⟩
+  · rintro ⟨a, ⟨x, hx, rfl⟩, rfl⟩
+    let y := intersectionLinearEquiv (𝔽 := 𝔽) (V := V) W W' x
+    exact ⟨y.1, ⟨y, ⟨x, hx, by simp [y]⟩, rfl⟩, rfl⟩
 
 /-- The left model of an adjacent intersection has dimension `n - 1`. -/
 theorem finrank_leftIntersection_of_adjacent
@@ -156,6 +305,32 @@ structure RightRestrictionTransport
       rightCommonAmbientGrassmannian (𝔽 := 𝔽) (V := V) W W' X =
         commonAmbientGrassmannian (𝔽 := 𝔽) (V := V) W W' X
 
+/-- The generic pullback of a right-hand restriction supplies all transport
+fields automatically.  Only the ordinary restriction-table output and its
+polarity comparison remain as inputs. -/
+noncomputable def RightRestrictionTransport.ofRestriction
+    (data : LocalClassification (n := n) 𝔽 V f)
+    (W W' : Grassmannian 𝔽 V n)
+    (rightForm : TrivialForm 𝔽 (rightIntersection 𝔽 V W W') k)
+    (hright : RestrictsTo 𝔽 W'.1 (rightIntersection 𝔽 V W W') k
+      (data.trivialization W').form rightForm)
+    (hrightPolarity : data.localPolarity W' =
+      TrivialForm.polarity 𝔽 (rightIntersection 𝔽 V W W') rightForm) :
+    RightRestrictionTransport (𝔽 := 𝔽) (V := V) data W W' where
+  rawRightForm := rightForm
+  transportedRightForm := pullTrivialForm
+    (intersectionLinearEquiv (𝔽 := 𝔽) (V := V) W W') rightForm
+  raw_restricts := hright
+  transport_eval := by
+    intro X
+    exact eval_pullTrivialForm
+      (intersectionLinearEquiv (𝔽 := 𝔽) (V := V) W W') rightForm X
+  restriction_polarity := hrightPolarity
+  transport_polarity :=
+    (polarity_pullTrivialForm
+      (intersectionLinearEquiv (𝔽 := 𝔽) (V := V) W W') rightForm).symm
+  ambient_compat := rightCommonAmbientGrassmannian_eq W W'
+
 namespace RightRestrictionTransport
 
 /-- Transported right evaluation is the original ambient restriction. -/
@@ -218,6 +393,44 @@ def CommonIntersectionPresentations.ofRightTransport
   right_realizes := right.realizes_common
   left_polarity := hleftPolarity
   right_polarity := right.polarity
+
+/-- Ordinary left and right restriction-table outputs, together with their
+polarity comparisons, now give common-intersection presentations directly. -/
+noncomputable def CommonIntersectionPresentations.ofRestrictions
+    (data : LocalClassification (n := n) 𝔽 V f)
+    (W W' : Grassmannian 𝔽 V n)
+    (leftForm : TrivialForm 𝔽 (leftIntersection 𝔽 V W W') k)
+    (rightForm : TrivialForm 𝔽 (rightIntersection 𝔽 V W W') k)
+    (hleft : RestrictsTo 𝔽 W.1 (leftIntersection 𝔽 V W W') k
+      (data.trivialization W).form leftForm)
+    (hright : RestrictsTo 𝔽 W'.1 (rightIntersection 𝔽 V W W') k
+      (data.trivialization W').form rightForm)
+    (hleftPolarity : data.localPolarity W =
+      TrivialForm.polarity 𝔽 (leftIntersection 𝔽 V W W') leftForm)
+    (hrightPolarity : data.localPolarity W' =
+      TrivialForm.polarity 𝔽 (rightIntersection 𝔽 V W W') rightForm) :
+    CommonIntersectionPresentations (𝔽 := 𝔽) (V := V) data W W' :=
+  CommonIntersectionPresentations.ofRightTransport data W W' leftForm hleft
+    hleftPolarity
+    (RightRestrictionTransport.ofRestriction data W W' rightForm hright
+      hrightPolarity)
+
+/-- An `AdjacentPolarityComparison` contains the two restrictions needed
+above.  Its current interface does not identify the polarities of the
+restricted forms with `intersectionPolarity`; the two hypotheses below are
+exactly that missing table information. -/
+noncomputable def CommonIntersectionPresentations.ofComparison
+    (data : LocalClassification (n := n) 𝔽 V f)
+    (W W' : Grassmannian 𝔽 V n)
+    (C : AdjacentPolarityComparison 𝔽 V data W W')
+    (hleftForm : TrivialForm.polarity 𝔽
+      (leftIntersection 𝔽 V W W') C.leftForm = C.intersectionPolarity)
+    (hrightForm : TrivialForm.polarity 𝔽
+      (rightIntersection 𝔽 V W W') C.rightForm = C.intersectionPolarity) :
+    CommonIntersectionPresentations (𝔽 := 𝔽) (V := V) data W W' :=
+  CommonIntersectionPresentations.ofRestrictions data W W'
+    C.leftForm C.rightForm C.left_restricts C.right_restricts
+    (C.left_eq.trans hleftForm.symm) (C.right_eq.trans hrightForm.symm)
 
 namespace CommonIntersectionPresentations
 
