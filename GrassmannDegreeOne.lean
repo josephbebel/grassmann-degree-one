@@ -9,6 +9,7 @@ import GrassmannDegreeOne.ProjectiveRamseyPigeonhole
 import GrassmannDegreeOne.Restriction
 import GrassmannDegreeOne.RestrictionPropagation
 import GrassmannDegreeOne.RestrictionTables
+import GrassmannDegreeOne.TrivialFormUniqueness
 
 /-!
 # Boolean degree-one functions on Grassmann schemes
