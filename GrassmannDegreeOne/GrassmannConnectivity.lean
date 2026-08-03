@@ -107,6 +107,63 @@ def HasSubspaceExtension : Prop :=
     Module.finrank 𝔽 N ≤ k → k ≤ Module.finrank 𝔽 V →
       ∃ W : Submodule 𝔽 V, N ≤ W ∧ Module.finrank 𝔽 W = k
 
+/-- The small basis-selection lemma underlying prescribed-rank extension.
+For a finite-dimensional space it follows by taking `Basis.ofVectorSpace`,
+choosing `d` basis indices with `Finset.exists_subsuperset_card_eq`, and
+spanning the corresponding basis vectors. -/
+def HasAllSubspaceDimensions : Prop :=
+  ∀ d : ℕ, d ≤ Module.finrank 𝔽 V →
+    ∃ D : Submodule 𝔽 V, Module.finrank 𝔽 D = d
+
+/-- Finite-dimensional vector spaces contain subspaces of every dimension up
+to their finrank.  The construction literally selects the required number of
+vectors from a basis. -/
+theorem hasAllSubspaceDimensions_finiteDimensional [FiniteDimensional 𝔽 V] :
+    HasAllSubspaceDimensions 𝔽 V := by
+  classical
+  intro d hd
+  let b := Basis.ofVectorSpace 𝔽 V
+  have hdcard : d ≤ Fintype.card (Basis.ofVectorSpaceIndex 𝔽 V) := by
+    rw [← Module.finrank_eq_card_basis b]
+    exact hd
+  obtain ⟨s, _, hs⟩ :=
+    Finset.exists_subset_card_eq (s := Finset.univ) hdcard
+  let v : s → V := fun i => b i.1
+  have hv : LinearIndependent 𝔽 v :=
+    b.linearIndependent.comp (fun i : s => i.1) Subtype.val_injective
+  refine ⟨Submodule.span 𝔽 (Set.range v), ?_⟩
+  rw [Module.finrank_span_eq_card hv, Fintype.card_coe, hs]
+
+/-- If every complement contains subspaces of all possible dimensions, then
+arbitrary subspaces extend to prescribed intermediate dimensions.  This
+separates the basis/cardinality selection from the lattice calculation. -/
+theorem hasSubspaceExtension_of_allDimensions [FiniteDimensional 𝔽 V]
+    (hall : ∀ Q : Submodule 𝔽 V, HasAllSubspaceDimensions 𝔽 Q) :
+    HasSubspaceExtension 𝔽 V := by
+  intro N k hNk hkV
+  obtain ⟨Q, hQ⟩ := N.exists_isCompl
+  let d := k - Module.finrank 𝔽 N
+  have hdQ : d ≤ Module.finrank 𝔽 Q := by
+    have hdim := Submodule.finrank_add_eq_of_isCompl hQ
+    omega
+  obtain ⟨D, hD⟩ := hall Q d hdQ
+  let D' : Submodule 𝔽 V := D.map Q.subtype
+  have hD'Q : D' ≤ Q := by
+    rintro _ ⟨x, _, rfl⟩
+    exact x.2
+  have hD'dim : Module.finrank 𝔽 D' = d := by
+    exact (Submodule.finrank_map_subtype_eq Q D).trans hD
+  have hdisj : Disjoint N D' := hQ.disjoint.mono_right hD'Q
+  refine ⟨N ⊔ D', le_sup_left, ?_⟩
+  have hdim := Submodule.finrank_sup_add_finrank_inf_eq N D'
+  rw [hdisj.eq_bot, Module.finrank_bot, add_zero, hD'dim] at hdim
+  omega
+
+theorem hasSubspaceExtension_finiteDimensional [FiniteDimensional 𝔽 V] :
+    HasSubspaceExtension 𝔽 V :=
+  hasSubspaceExtension_of_allDimensions 𝔽 V fun Q =>
+    hasAllSubspaceDimensions_finiteDimensional 𝔽 Q
+
 /-- Extending arbitrary subspaces to a prescribed dimension supplies the hub
 containing any two projective points. -/
 theorem hasPairPointExtension_of_hasSubspaceExtension
@@ -130,6 +187,38 @@ theorem hasPairPointExtension_of_hasSubspaceExtension
 quotient-space form of ordinary Grassmann-graph connectivity. -/
 def FixedPointGraphsPreconnected (k : ℕ) : Prop :=
   ∀ p : Point 𝔽 V, (fixedPointGraph 𝔽 V (k := k) p).Preconnected
+
+/-- The correspondence theorem for submodules should identify the fixed-point
+graph at `p` with the `(k-1)`-Grassmann graph of the quotient by `p`.
+
+This proposition isolates the only API-sensitive part of that construction:
+`Submodule.comapMkQRelIso` gives the underlying order equivalence, while
+rank-nullity gives the dimension shift and preservation of intersection ranks.
+-/
+def HasFixedPointQuotientIso (k : ℕ) : Prop :=
+  ∀ p : Point 𝔽 V,
+    Nonempty
+      (fixedPointGraph 𝔽 V (k := k) p ≃g
+        graph 𝔽 (V ⧸ p.submodule) (k - 1))
+
+/-- The dimension formula needed by the quotient graph isomorphism.  It is the
+rank-nullity statement for the quotient map restricted to the preimage of `S`.
+Keeping it named makes the eventual mathlib API proof independent of the graph
+construction. -/
+def HasQuotientFinrankFormula : Prop :=
+  ∀ (P : Submodule 𝔽 V) (S : Submodule 𝔽 (V ⧸ P)),
+    Module.finrank 𝔽 (S.comap P.mkQ) =
+      Module.finrank 𝔽 P + Module.finrank 𝔽 S
+
+/-- Quotient Grassmann connectivity transfers to every fixed-point graph. -/
+theorem fixedPointGraphsPreconnected_of_quotient
+    {k : ℕ} (hiso : HasFixedPointQuotientIso 𝔽 V k)
+    (hquot : ∀ p : Point 𝔽 V,
+      (graph 𝔽 (V ⧸ p.submodule) (k - 1)).Preconnected) :
+    FixedPointGraphsPreconnected 𝔽 V k := by
+  intro p
+  obtain ⟨e⟩ := hiso p
+  exact e.preconnected_iff.mpr (hquot p)
 
 /-- Every vertex contains a projective point.  This holds as soon as `k > 0`;
 it is separated out because its proof uses the projectivization constructor. -/
@@ -166,6 +255,19 @@ theorem graph_preconnected_of_fixedPoint
   have hAW := (hfixed p Ap Wp).map (fixedPointHom 𝔽 V p)
   have hBW := (hfixed p' Bp Wp').map (fixedPointHom 𝔽 V p')
   exact hAW.trans hBW.symm
+
+/-- The induction-ready form of Grassmann connectivity.  Once the quotient
+correspondence is installed, connectivity at dimension `k-1` in all quotient
+spaces yields connectivity at dimension `k`. -/
+theorem graph_preconnected_of_quotients
+    {k : ℕ} (hpoint : EverySubspaceHasPoint 𝔽 V k)
+    (hext : HasPairPointExtension 𝔽 V k)
+    (hiso : HasFixedPointQuotientIso 𝔽 V k)
+    (hquot : ∀ p : Point 𝔽 V,
+      (graph 𝔽 (V ⧸ p.submodule) (k - 1)).Preconnected) :
+    (graph 𝔽 V k).Preconnected :=
+  graph_preconnected_of_fixedPoint 𝔽 V hpoint
+    (fixedPointGraphsPreconnected_of_quotient 𝔽 V hiso hquot) hext
 
 /-- If all fixed-point pieces are connected and any two points extend to a
 `k`-subspace, then the subspaces on which a covector is nonzero form a

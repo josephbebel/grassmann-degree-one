@@ -10,9 +10,9 @@ namespace GrassmannDegreeOne.Counterexample
 /-! ## Bridge to the intrinsic Grassmannian model
 
 The definitions below live on mathlib's actual projectivization and on the
-`Grassmannian` from `Basic`.  The one remaining finite-geometry step is isolated
-as `IntrinsicValueBridge`: it says that the intrinsic sum on a two-subspace is
-the four-term sum computed from any suitable line basis.
+`Grassmannian` from `Basic`.  We identify the four projective points on a line,
+transport the executable calculation to the intrinsic incidence sum, and then
+transport all eight trivial families in the opposite direction.
 -/
 
 open scoped LinearAlgebra.Projectivization
@@ -145,6 +145,84 @@ theorem mem_span_pair_iff_four_points (u v : Vec) (h : Independent u v)
       exact Submodule.sub_mem _ (Submodule.subset_span (by simp))
         (Submodule.subset_span (by simp))
 
+/-! A four-element parametrization of the projective points on a line. -/
+
+private def lineCoords : Fin 4 → Fin 2 → F3
+  | 0 => ![0, 1]
+  | 1 => ![1, 0]
+  | 2 => ![1, 1]
+  | 3 => ![-1, 1]
+
+private def lineVector (u v : Vec) (i : Fin 4) : Vec :=
+  lineCoords i 0 • v + lineCoords i 1 • u
+
+private theorem lineVector_zero (u v : Vec) : lineVector u v 0 = u := by
+  simp [lineVector, lineCoords]
+
+private theorem lineVector_one (u v : Vec) : lineVector u v 1 = v := by
+  simp [lineVector, lineCoords]
+
+private theorem lineVector_two (u v : Vec) : lineVector u v 2 = u + v := by
+  simp [lineVector, lineCoords, add_comm]
+
+private theorem lineVector_three (u v : Vec) : lineVector u v 3 = u - v := by
+  simp [lineVector, lineCoords, sub_eq_add_neg, add_comm]
+
+private theorem lineCoords_ne_zero : ∀ i : Fin 4, lineCoords i ≠ 0 := by
+  decide +kernel
+
+private theorem lineCoords_projectively_injective :
+    ∀ (i j : Fin 4) (t : F3), t ≠ 0 → t • lineCoords j = lineCoords i → i = j := by
+  decide +kernel
+
+private theorem Independent.combo_injective (h : Independent u v) :
+    Function.Injective (fun c : Fin 2 → F3 ↦ c 0 • v + c 1 • u) := by
+  intro a b hab
+  apply h.linearIndependent.fintypeLinearCombination_injective
+  simpa [Fintype.linearCombination_apply, Fin.sum_univ_two] using hab
+
+private theorem lineVector_ne (u v : Vec) (h : Independent u v) (i : Fin 4) :
+    lineVector u v i ≠ 0 := by
+  intro hi
+  apply lineCoords_ne_zero i
+  apply h.combo_injective
+  simpa [lineVector] using hi
+
+private def linePoint (u v : Vec) (h : Independent u v) (i : Fin 4) : Point F3 Vec :=
+  Projectivization.mk F3 (lineVector u v i) (lineVector_ne u v h i)
+
+private theorem linePoint_injective (u v : Vec) (h : Independent u v) :
+    Function.Injective (linePoint u v h) := by
+  intro i j hij
+  rcases (Projectivization.mk_eq_mk_iff' F3 _ _
+    (lineVector_ne u v h i) (lineVector_ne u v h j)).1 hij with ⟨t, ht⟩
+  have ht0 : t ≠ 0 := by
+    intro ht0
+    apply lineVector_ne u v h i
+    simpa [ht0] using ht
+  apply lineCoords_projectively_injective i j t ht0
+  apply h.combo_injective
+  simpa [lineVector, smul_add, smul_smul] using ht
+
+private theorem mem_line_iff_mem_image (u v : Vec) (h : Independent u v)
+    (p : Point F3 Vec) :
+    p.submodule ≤ (lineOfBasis u v h).1 ↔
+      p ∈ Finset.univ.image (linePoint u v h) := by
+  rw [mem_span_pair_iff_four_points u v h]
+  simp only [Finset.mem_image, Finset.mem_univ, true_and]
+  constructor
+  · rintro (rfl | rfl | rfl | rfl)
+    · exact ⟨0, by simp [linePoint, lineVector_zero]⟩
+    · exact ⟨1, by simp [linePoint, lineVector_one]⟩
+    · exact ⟨2, by simp [linePoint, lineVector_two]⟩
+    · exact ⟨3, by simp [linePoint, lineVector_three]⟩
+  · rintro ⟨i, rfl⟩
+    fin_cases i
+    · left; simp [linePoint, lineVector_zero]
+    · right; left; simp [linePoint, lineVector_one]
+    · right; right; left; simp [linePoint, lineVector_two]
+    · right; right; right; simp [linePoint, lineVector_three]
+
 /-- The same coefficient, embedded into the real numbers used by `Basic`. -/
 def projectiveCoefficientReal (p : Point F3 Vec) : ℝ :=
   (projectiveCoefficient p : ℝ)
@@ -158,25 +236,35 @@ def intrinsicValue (W : Grassmannian F3 Vec 2) : ℝ :=
 theorem intrinsicValue_hasDegreeOne : HasDegreeOne F3 Vec intrinsicValue := by
   exact ⟨projectiveCoefficientReal, fun _ ↦ rfl⟩
 
-/-- The precise finite-geometry bridge still needed to transfer the executable
-line-basis calculation to the intrinsic projective-space sum.
-
-Mathematically, choose a basis `u,v` of `W`; its projective points are represented
-by `u`, `v`, `u+v`, and `u-v`.  Proving this directly against the quotient-based
-`Fintype.ofFinite` enumeration is the only content of this proposition.
--/
-def IntrinsicValueBridge : Prop :=
-  ∀ W : Grassmannian F3 Vec 2,
-    ∃ u v : Vec, Independent u v ∧ intrinsicValue W = (value u v : ℝ)
-
-/-- The smallest remaining value bridge: evaluate the incidence sum on the
-explicit span of an independent pair. -/
-def IntrinsicLineSumBridge : Prop :=
+/-- The intrinsic projective-point sum on a line is the executable four-point
+sum. -/
+theorem IntrinsicLineSumBridge :
   ∀ (u v : Vec) (h : Independent u v),
-    intrinsicValue (lineOfBasis u v h) = (value u v : ℝ)
+    intrinsicValue (lineOfBasis u v h) = (value u v : ℝ) := by
+  intro u v h
+  classical
+  let S : Finset (Point F3 Vec) := Finset.univ.image (linePoint u v h)
+  have hmem (p : Point F3 Vec) :
+      p.submodule ≤ (lineOfBasis u v h).1 ↔ p ∈ S :=
+    mem_line_iff_mem_image u v h p
+  simp only [intrinsicValue, pointIndicator, mul_ite, mul_one, mul_zero]
+  simp_rw [hmem]
+  rw [← Finset.sum_filter]
+  have hfilter : Finset.univ.filter (fun p : Point F3 Vec ↦ p ∈ S) = S := by
+    ext p
+    simp [S]
+  rw [hfilter]
+  rw [Finset.sum_image (linePoint_injective u v h).injOn]
+  simp only [Fin.sum_univ_four]
+  simp [linePoint, lineVector_zero, lineVector_one, lineVector_two, lineVector_three,
+    projectiveCoefficientReal, value]
+  norm_num
 
-theorem intrinsicValueBridge_of_lineSumBridge (hline : IntrinsicLineSumBridge) :
-    IntrinsicValueBridge := by
+/-- Every intrinsic two-subspace is represented by an executable line basis, and
+the two evaluations agree. -/
+theorem IntrinsicValueBridge :
+    ∀ W : Grassmannian F3 Vec 2,
+      ∃ u v : Vec, Independent u v ∧ intrinsicValue W = (value u v : ℝ) := by
   intro W
   rcases exists_independent_span_eq W with ⟨u, v, huv, hW⟩
   refine ⟨u, v, huv, ?_⟩
@@ -184,14 +272,13 @@ theorem intrinsicValueBridge_of_lineSumBridge (hline : IntrinsicLineSumBridge) :
     apply Subtype.ext
     exact hW.symm
   rw [← heq]
-  exact hline u v huv
+  exact IntrinsicLineSumBridge u v huv
 
-/-- Once the finite projective-line enumeration lemma is supplied, Booleanity of
-the intrinsic function follows immediately from the verified exhaustive result. -/
-theorem intrinsicValue_isBoolean_of_bridge (hbridge : IntrinsicValueBridge) :
+/-- The intrinsic counterexample is Boolean. -/
+theorem intrinsicValue_isBoolean :
     IsBoolean F3 Vec intrinsicValue := by
   intro W
-  rcases hbridge W with ⟨u, v, huv, hW⟩
+  rcases IntrinsicValueBridge W with ⟨u, v, huv, hW⟩
   rcases value_isBoolean u v huv with hval | hval
   · left
     rw [hW, hval]
@@ -205,6 +292,53 @@ orthogonal to the projective point `r`. -/
 def intrinsicDualValue (r : Point F3 Vec) (W : Grassmannian F3 Vec 2) : ℝ := by
   classical
   exact if ∀ x : W.1, dot x.1 r.rep = 0 then 1 else 0
+
+theorem pointIndicator_lineOfBasis (p : Point F3 Vec) (u v : Vec)
+    (h : Independent u v) :
+    pointIndicator F3 Vec p (lineOfBasis u v h) =
+      (pointValue p.rep u v : ℝ) := by
+  have hiff : p.submodule ≤ Submodule.span F3 ({u, v} : Set Vec) ↔
+      MemSpan p.rep u v := by
+    constructor
+    · intro hp
+      have hrep : p.rep ∈ Submodule.span F3 ({u, v} : Set Vec) := by
+        apply hp
+        rw [Projectivization.submodule_eq]
+        exact Submodule.mem_span_singleton_self p.rep
+      rcases Submodule.mem_span_pair.mp hrep with ⟨a, b, hab⟩
+      exact ⟨a, b, hab.symm⟩
+    · rintro ⟨a, b, hab⟩
+      rw [Projectivization.submodule_eq, Submodule.span_le]
+      simp only [Set.singleton_subset_iff]
+      apply Submodule.mem_span_pair.mpr
+      exact ⟨a, b, hab.symm⟩
+  unfold pointIndicator pointValue
+  simp [hiff]
+
+theorem intrinsicDualValue_lineOfBasis (r : Point F3 Vec) (u v : Vec)
+    (h : Independent u v) :
+    intrinsicDualValue r (lineOfBasis u v h) =
+      (dualValue r.rep u v : ℝ) := by
+  classical
+  have hiff :
+      (∀ x : (lineOfBasis u v h).1, dot x.1 r.rep = 0) ↔
+        dot u r.rep = 0 ∧ dot v r.rep = 0 := by
+    constructor
+    · intro hall
+      constructor
+      · apply hall ⟨u, Submodule.subset_span (by simp)⟩
+      · apply hall ⟨v, Submodule.subset_span (by simp)⟩
+    · rintro ⟨hu, hv⟩ ⟨x, hx⟩
+      rcases Submodule.mem_span_pair.mp hx with ⟨a, b, hab⟩
+      rw [← hab]
+      have hdot : dot (a • u + b • v) r.rep =
+          a * dot u r.rep + b * dot v r.rep := by
+        simp only [dot, Fin.sum_univ_four, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+        ring
+      rw [hdot, hu, hv]
+      simp
+  unfold intrinsicDualValue dualValue
+  simp [hiff]
 
 /-- The paper's eight trivial families, stated directly for functions on the
 intrinsic Grassmannian. -/
@@ -220,18 +354,87 @@ def IntrinsicIsTrivial (f : Grassmannian F3 Vec 2 → ℝ) : Prop :=
   (∃ p r : Point F3 Vec, dot p.rep r.rep ≠ 0 ∧
     f = fun W ↦ 1 - pointIndicator F3 Vec p W - intrinsicDualValue r W)
 
-/-- The remaining nontriviality bridge is purely extensional: restricting an
-intrinsic trivial function to line bases must produce one of the executable
-trivial functions above. -/
-def IntrinsicTrivialityBridge : Prop :=
-  IntrinsicIsTrivial intrinsicValue → IsTrivial value
+/-- Restricting an intrinsic trivial function to line bases produces the
+corresponding executable trivial function. -/
+theorem IntrinsicTrivialityBridge :
+    IntrinsicIsTrivial intrinsicValue → IsTrivial value := by
+  rintro hzero | hone | ⟨p, hp⟩ | ⟨p, hp⟩ | ⟨r, hr⟩ | ⟨r, hr⟩ |
+    ⟨p, r, hpr, hsum⟩ | ⟨p, r, hpr, hsum⟩
+  · left
+    intro u v huv
+    have hreal : (value u v : ℝ) = 0 := calc
+      _ = intrinsicValue (lineOfBasis u v huv) := (IntrinsicLineSumBridge u v huv).symm
+      _ = 0 := by simpa using congrFun hzero (lineOfBasis u v huv)
+    exact_mod_cast hreal
+  · right; left
+    intro u v huv
+    have hreal : (value u v : ℝ) = 1 := calc
+      _ = intrinsicValue (lineOfBasis u v huv) := (IntrinsicLineSumBridge u v huv).symm
+      _ = 1 := by simpa using congrFun hone (lineOfBasis u v huv)
+    exact_mod_cast hreal
+  · right; right; left
+    exact ⟨p.rep, p.rep_nonzero, by
+      intro u v huv
+      have hreal : (value u v : ℝ) = (pointValue p.rep u v : ℝ) := calc
+        _ = intrinsicValue (lineOfBasis u v huv) := (IntrinsicLineSumBridge u v huv).symm
+        _ = pointIndicator F3 Vec p (lineOfBasis u v huv) :=
+          congrFun hp (lineOfBasis u v huv)
+        _ = _ := pointIndicator_lineOfBasis p u v huv
+      exact_mod_cast hreal⟩
+  · right; right; right; left
+    exact ⟨p.rep, p.rep_nonzero, by
+      intro u v huv
+      have hreal : (value u v : ℝ) = 1 - (pointValue p.rep u v : ℝ) := calc
+        _ = intrinsicValue (lineOfBasis u v huv) := (IntrinsicLineSumBridge u v huv).symm
+        _ = 1 - pointIndicator F3 Vec p (lineOfBasis u v huv) :=
+          congrFun hp (lineOfBasis u v huv)
+        _ = _ := by rw [pointIndicator_lineOfBasis]
+      exact_mod_cast hreal⟩
+  · right; right; right; right; left
+    exact ⟨r.rep, r.rep_nonzero, by
+      intro u v huv
+      have hreal : (value u v : ℝ) = (dualValue r.rep u v : ℝ) := calc
+        _ = intrinsicValue (lineOfBasis u v huv) := (IntrinsicLineSumBridge u v huv).symm
+        _ = intrinsicDualValue r (lineOfBasis u v huv) :=
+          congrFun hr (lineOfBasis u v huv)
+        _ = _ := intrinsicDualValue_lineOfBasis r u v huv
+      exact_mod_cast hreal⟩
+  · right; right; right; right; right; left
+    exact ⟨r.rep, r.rep_nonzero, by
+      intro u v huv
+      have hreal : (value u v : ℝ) = 1 - (dualValue r.rep u v : ℝ) := calc
+        _ = intrinsicValue (lineOfBasis u v huv) := (IntrinsicLineSumBridge u v huv).symm
+        _ = 1 - intrinsicDualValue r (lineOfBasis u v huv) :=
+          congrFun hr (lineOfBasis u v huv)
+        _ = _ := by rw [intrinsicDualValue_lineOfBasis]
+      exact_mod_cast hreal⟩
+  · right; right; right; right; right; right; left
+    exact ⟨p.rep, r.rep, p.rep_nonzero, r.rep_nonzero, hpr, by
+      intro u v huv
+      have hreal : (value u v : ℝ) =
+          (pointValue p.rep u v : ℝ) + (dualValue r.rep u v : ℝ) := calc
+        _ = intrinsicValue (lineOfBasis u v huv) := (IntrinsicLineSumBridge u v huv).symm
+        _ = pointIndicator F3 Vec p (lineOfBasis u v huv) +
+            intrinsicDualValue r (lineOfBasis u v huv) :=
+          congrFun hsum (lineOfBasis u v huv)
+        _ = _ := by rw [pointIndicator_lineOfBasis, intrinsicDualValue_lineOfBasis]
+      exact_mod_cast hreal⟩
+  · right; right; right; right; right; right; right
+    exact ⟨p.rep, r.rep, p.rep_nonzero, r.rep_nonzero, hpr, by
+      intro u v huv
+      have hreal : (value u v : ℝ) =
+          1 - (pointValue p.rep u v : ℝ) - (dualValue r.rep u v : ℝ) := calc
+        _ = intrinsicValue (lineOfBasis u v huv) := (IntrinsicLineSumBridge u v huv).symm
+        _ = 1 - pointIndicator F3 Vec p (lineOfBasis u v huv) -
+            intrinsicDualValue r (lineOfBasis u v huv) :=
+          congrFun hsum (lineOfBasis u v huv)
+        _ = _ := by rw [pointIndicator_lineOfBasis, intrinsicDualValue_lineOfBasis]
+      exact_mod_cast hreal⟩
 
-/-- Intrinsic nontriviality follows immediately from the verified finite
-nontriviality check once coordinate compatibility is established. -/
-theorem intrinsicValue_not_trivial_of_bridge (hbridge : IntrinsicTrivialityBridge) :
-    ¬IntrinsicIsTrivial intrinsicValue := by
+/-- The intrinsic counterexample is not one of the eight trivial functions. -/
+theorem intrinsicValue_not_trivial : ¬IntrinsicIsTrivial intrinsicValue := by
   intro h
-  exact value_not_trivial (hbridge h)
+  exact value_not_trivial (IntrinsicTrivialityBridge h)
 
 end
 

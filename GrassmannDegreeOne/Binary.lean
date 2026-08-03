@@ -80,10 +80,153 @@ theorem cplus_zset_dichotomy (hblock : BlockingSubspaceProperty)
   simp [hab, hac, hbc] at hsum ⊢
   exact cplus_line_z_count (code a) (code b) (code c) hsum
 
+/-! ### Symbolic proof of the blocking-subspace property -/
+
+abbrev EncodedLine := {rs : PG4Index × PG4Index // rs.1 ≠ rs.2}
+
+def EncodedLine.points (L : EncodedLine) : Finset PG4Index :=
+  pg4LinePoints L.1.1 L.1.2
+
+lemma EncodedLine.card (L : EncodedLine) : L.points.card = 3 :=
+  pg4_line_card L.2
+
+/-- The color-independent incidence witnesses used by the projective-subspace
+argument.  These are much smaller finite statements than an exhaustive
+quantification over all point colorings. -/
+structure BlockingGeometry : Prop where
+  lineAvoidingPoint : ∀ p, ∃ L : EncodedLine, p ∉ L.points
+  skewLine : ∀ L : EncodedLine, ∃ M : EncodedLine, Disjoint L.points M.points
+  pairLine : ∀ p q, p ≠ q →
+    ∃ L : EncodedLine, p ∈ L.points ∧ q ∈ L.points
+  spanLinePoint : ∀ (L : EncodedLine) (p : PG4Index), p ∉ L.points →
+    ∃ H : PG4Index,
+      pg4Incident p H = true ∧
+      (∀ q ∈ L.points, pg4Incident q H = true) ∧
+      ∀ x, pg4Incident x H = true →
+        x ∈ L.points ∨
+          ∃ M : EncodedLine, p ∈ M.points ∧ x ∈ M.points ∧
+            ∃ q ∈ L.points, q ∈ M.points
+  spanPlanePoint : ∀ (H p : PG4Index), pg4Incident p H = false →
+    ∀ x, pg4Incident x H = true ∨
+      ∃ L : EncodedLine, p ∈ L.points ∧ x ∈ L.points ∧
+        ∃ q ∈ L.points, pg4Incident q H = true
+
+private lemma marked_on_line_nonempty
+    (marked : PG4Index → Bool)
+    (hline : ∀ r s, r ≠ s →
+      ((pg4LinePoints r s).filter fun p ↦ marked p = true).card = 1 ∨
+      ((pg4LinePoints r s).filter fun p ↦ marked p = true).card = 3)
+    (L : EncodedLine) :
+    ∃ p ∈ L.points, marked p = true := by
+  have hc := hline L.1.1 L.1.2 L.2
+  have hpos : 0 < (L.points.filter fun p ↦ marked p = true).card := by
+    omega
+  obtain ⟨p, hp⟩ := Finset.card_pos.mp hpos
+  exact ⟨p, (Finset.mem_filter.mp hp).1, (Finset.mem_filter.mp hp).2⟩
+
+private lemma marked_line_closed
+    (marked : PG4Index → Bool)
+    (hline : ∀ r s, r ≠ s →
+      ((pg4LinePoints r s).filter fun p ↦ marked p = true).card = 1 ∨
+      ((pg4LinePoints r s).filter fun p ↦ marked p = true).card = 3)
+    (L : EncodedLine) {p q : PG4Index}
+    (hpL : p ∈ L.points) (hqL : q ∈ L.points) (hpq : p ≠ q)
+    (hp : marked p = true) (hq : marked q = true) :
+    ∀ x ∈ L.points, marked x = true := by
+  have hc := hline L.1.1 L.1.2 L.2
+  have hpF : p ∈ L.points.filter fun x ↦ marked x = true := by simp [hpL, hp]
+  have hqF : q ∈ L.points.filter fun x ↦ marked x = true := by simp [hqL, hq]
+  rcases hc with hc | hc
+  · have : 2 ≤ (L.points.filter fun x ↦ marked x = true).card := by
+      rw [Finset.two_le_card]
+      exact ⟨p, hpF, q, hqF, hpq⟩
+    omega
+  · have heq : (L.points.filter fun x ↦ marked x = true) = L.points := by
+      apply Finset.eq_of_subset_of_card_le (Finset.filter_subset _ _)
+      rw [hc, L.card]
+    intro x hx
+    have : x ∈ L.points.filter fun x ↦ marked x = true := heq.symm ▸ hx
+    exact (Finset.mem_filter.mp this).2
+
+/-- Closure under projective lines plus meeting every line forces the marked
+set to be either a plane or the whole of `PG(3,2)`. -/
+theorem blockingSubspaceProperty_of_geometry (G : BlockingGeometry) :
+    BlockingSubspaceProperty := by
+  intro marked hline
+  let L₀ : EncodedLine := ⟨(0, 1), by norm_num⟩
+  obtain ⟨p, hpL₀, hp⟩ := marked_on_line_nonempty marked hline L₀
+  obtain ⟨M, hpM⟩ := G.lineAvoidingPoint p
+  obtain ⟨q, hqM, hq⟩ := marked_on_line_nonempty marked hline M
+  have hpq : p ≠ q := by intro h; subst q; exact hpM hqM
+  obtain ⟨L, hpL, hqL⟩ := G.pairLine p q hpq
+  have hLmarked := marked_line_closed marked hline L hpL hqL hpq hp hq
+  obtain ⟨K, hLK⟩ := G.skewLine L
+  obtain ⟨r, hrK, hr⟩ := marked_on_line_nonempty marked hline K
+  have hrL : r ∉ L.points := by
+    intro hrL
+    exact Finset.disjoint_left.mp hLK hrL hrK
+  obtain ⟨H, hrH, hLH, hspanH⟩ := G.spanLinePoint L r hrL
+  have hHmarked : ∀ x, pg4Incident x H = true → marked x = true := by
+    intro x hxH
+    rcases hspanH x hxH with hxL | ⟨N, hrN, hxN, s, hsL, hsN⟩
+    · exact hLmarked x hxL
+    · have hrs : r ≠ s := by intro h; subst s; exact hrL hsL
+      exact marked_line_closed marked hline N hrN hsN hrs hr (hLmarked s hsL) x hxN
+  by_cases hout : ∃ t, marked t = true ∧ pg4Incident t H = false
+  · left
+    obtain ⟨t, ht, htH⟩ := hout
+    intro x
+    rcases G.spanPlanePoint H t htH x with hxH | ⟨N, htN, hxN, s, hsN, hsH⟩
+    · exact hHmarked x hxH
+    · have hts : t ≠ s := by intro h; subst s; simp [htH] at hsH
+      exact marked_line_closed marked hline N htN hsN hts ht (hHmarked s hsH) x hxN
+  · right
+    refine ⟨H, ?_⟩
+    intro x
+    by_cases hx : marked x = true
+    · have hxH : pg4Incident x H = true := by
+        by_contra h
+        have hxHf := Bool.eq_false_of_not_eq_true h
+        exact hout ⟨x, hx, hxHf⟩
+      rw [hx, hxH]
+    · have hxF := Bool.eq_false_of_not_eq_true hx
+      have hxH : pg4Incident x H = false := by
+        by_contra h
+        have hxHt : pg4Incident x H = true := Bool.eq_true_of_not_eq_false h
+        exact hx (hHmarked x hxHt)
+      rw [hxF, hxH]
+
 abbrev V4 := Fin 4 → ZMod 2
 abbrev Point4 := GrassmannDegreeOne.Point (ZMod 2) V4
 abbrev Line4 := GrassmannDegreeOne.Grassmannian (ZMod 2) V4 2
 abbrev Plane4 := GrassmannDegreeOne.Grassmannian (ZMod 2) V4 3
+
+/-- An incidence-preserving chart between intrinsic projective geometry and
+the executable `PG(3,2)` encoding.  Constructing this chart is the precise
+bridge required to transport the finite certificates to Proposition 5.1. -/
+structure PG4Chart where
+  pointEquiv : Point4 ≃ PG4Index
+  planeEquiv : Plane4 ≃ PG4Index
+  lineEquiv : Line4 ≃ EncodedLine
+  point_mem_line : ∀ p L,
+    GrassmannDegreeOne.Point.MemSubspace (ZMod 2) V4 p L.1 ↔
+      pointEquiv p ∈ (lineEquiv L).points
+  point_mem_plane : ∀ p H,
+    GrassmannDegreeOne.Point.MemSubspace (ZMod 2) V4 p H.1 ↔
+      pg4Incident (pointEquiv p) (planeEquiv H) = true
+
+/-- A Fano chart for the points and lines inside one intrinsic plane. -/
+structure FanoChart (A : Plane4) where
+  pointEquiv : {p : Point4 //
+    GrassmannDegreeOne.Point.MemSubspace (ZMod 2) V4 p A.1} ≃ FanoPoint
+  lineEquiv : {L : Line4 // L.1 ≤ A.1} ≃ FanoLine
+  incidence : ∀ p L,
+    GrassmannDegreeOne.Point.MemSubspace (ZMod 2) V4 p.1 L.1.1 ↔
+      fanoIncident (pointEquiv p) (lineEquiv L) = true
+
+/-- Exact chart-existence target needed by the intrinsic DOT proof. -/
+def HasFiniteGeometryCharts : Prop :=
+  Nonempty PG4Chart ∧ ∀ A : Plane4, Nonempty (FanoChart A)
 
 /-- Hyperplanes provide a coordinate-free parametrization of the functions
 `y_r`: a line has value one exactly when it lies in the hyperplane `r⊥`. -/
