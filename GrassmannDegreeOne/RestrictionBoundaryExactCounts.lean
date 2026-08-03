@@ -252,10 +252,15 @@ theorem lineSupportBooleanAlgebra (universeWitness : Type uV) :
       pointIndicator 𝔽 L p W = 1
     let H : Grassmannian 𝔽 L 1 → Prop := fun W =>
       hyperplaneIndicator 𝔽 L r W = 1
-    have hdisj : Disjoint P H := fun W hp hr => by
-      apply hpr
-      exact ((pointIndicator_eq_one_iff 𝔽 L p W).1 hp).trans
-        ((hyperplaneIndicator_eq_one_iff 𝔽 L r W).1 hr)
+    have hdisj : Disjoint P H := by
+      rw [disjoint_iff]
+      funext W
+      apply propext
+      constructor
+      · rintro ⟨hp, hr⟩
+        exact hpr (((pointIndicator_eq_one_iff 𝔽 L p W).1 hp).trans
+          ((hyperplaneIndicator_eq_one_iff 𝔽 L r W).1 hr))
+      · exact False.elim
     let E :
         {W : Grassmannian 𝔽 L 1 //
           eval (𝔽 := 𝔽) (V := L) (.pointHyperplane p r hpr) W = 1} ≃

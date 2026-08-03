@@ -39,19 +39,26 @@ The root library currently exposes compiler-verified formalizations of:
   matrix, coefficient quantization, global transport to one fixed plane
   palette, and the projective-Ramsey homogeneous-subspace step;
 - classification of the common coefficient on a homogeneous reference
-  subspace as `0` or `1/(q+1)`; and
+  subspace of any prescribed dimension as `0` or `1/(q+1)`;
+- exact support counts for all eight trivial forms on codimension-one
+  Grassmannians, and the resulting boundary-polarity uniqueness for `k ≥ 2`;
+  and
 - connectivity of the Grassmann graph and the two induced graphs used for
-  restriction propagation.
+  restriction propagation;
+- ambient extension of local covectors and marker propagation across the
+  fixed-point and nonvanishing graphs; and
+- formal reductions of four-value coefficient isolation and global
+  line/plane type propagation to their precise remaining local hypotheses.
 
 The remaining main-theorem work is concentrated in explicit geometric and
 post-Ramsey steps:
 
-- the exact support counts for the eight trivial forms on `k`-hyperplanes in a
-  `(k+1)`-space (the arithmetic separation is already proved);
-- gluing coherent local point/covector markers to one ambient trivial form in
-  restriction Step 3; and
-- the repeated affine-Ramsey coefficient isolation and subsequent line/plane
-  classification completing the eventual `J_q(n,2)` theorem.
+- adjacent-container marker identification and reconstruction from a
+  propagated point or covector in restriction Step 3;
+- the repeated affine-Ramsey construction of an isolating line through every
+  projective point; and
+- uniform two-class coefficient classification inside each projective line
+  or plane, after which Grassmann connectivity supplies the global type.
 
 ## Building
 
