@@ -69,7 +69,8 @@ The root library currently exposes compiler-verified formalizations of:
   parameters unconditionally in the stable range; and
 - full same-polarity uniqueness of both canonical point and covector markers
   across all trivial-form constructor pairs, including preservation of a
-  present marker under restriction; and
+  present marker under restriction, and the complete adjacent-container edge
+  law for point markers; and
 - the Step 2 reduction from the six line patterns to a zero/one projective
   locus of codimension at most one, including unconditional proofs of the
   projective realization and codimension principles; and
@@ -78,6 +79,8 @@ The root library currently exposes compiler-verified formalizations of:
 - the complete one-line arithmetic handoff from the `r = 1` affine Ramsey
   chart to an `AffineFlatIsolationWitness`, assuming the homogeneous
   reference subspace has zero coefficients; and
+- the full prescribed-target affine isolation construction, deriving
+  cross-layer uniformity from Boolean line sums rather than assuming it; and
 - the post-four-value reflected-orientation dichotomy with an unconditional
   top-or-hyperplane description of the zero/one coefficient locus; and
 - pointwise four-value line certificates, including complete classification

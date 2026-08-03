@@ -54,4 +54,20 @@ theorem canonicalPointMarker_restrictedTrivialForm_of_eq_some
       simp [RestrictionTable.restrictedTrivialForm, hnle, hp,
         TrivialForm.canonicalPointMarker]
 
+/-- Conversely, a point marker visible after restriction comes from the same
+signed point constructor upstairs. -/
+theorem exists_canonicalPointMarker_of_restrictedTrivialForm_eq_some
+    {M : Type*} [AddCommGroup M] [Module K M]
+    (U : Submodule K M) {k : ℕ} (t : TrivialForm K M k)
+    (sign : PointMarkerSign) (q : Point K U)
+    (hmarker : TrivialForm.canonicalPointMarker K U
+      (RestrictionTable.restrictedTrivialForm K M U t) = some (sign, q)) :
+    ∃ (p : Point K M) (hp : memSubspace K M p U),
+      TrivialForm.canonicalPointMarker K M t = some (sign, p) ∧
+        q = RestrictionTable.containedPoint K M U p hp := by
+  cases t <;>
+    simp_all [RestrictionTable.restrictedTrivialForm,
+      TrivialForm.canonicalPointMarker] <;>
+    aesop
+
 end GrassmannDegreeOne
