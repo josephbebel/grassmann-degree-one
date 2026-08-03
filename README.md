@@ -21,13 +21,27 @@ The root library currently exposes compiler-verified formalizations of:
 - affine Ramsey from multidimensional Hales--Jewett;
 - projective-point Ramsey via a layered affine construction and pigeonhole;
 - the intrinsic nontrivial Boolean degree-one function on `J₃(4,2)`;
-- the finite and symbolic coefficient classification for `J₂(4,2)`;
-- restriction/complementation infrastructure; and
+- Proposition 5.1: degree-one triviality of `J₂(4,2)`, including intrinsic
+  binary charts, coefficient transport, plane-type propagation, the global
+  counting exclusion, and `C₊`/`C₋` propagation;
+- the coordinate bridge from Proposition 5.1 to the general definition and
+  the arithmetic implication for all binary parameters, conditional only on
+  restriction Step 3 and DOT duality;
+- restriction/complementation infrastructure, uniqueness of trivial-form
+  polarity, and common-intersection transport interfaces;
+- annihilator Grassmannian duality, the double-dual geometry identity, and
+  transport of all eight trivial forms; and
 - connectivity of the Grassmann graph and the two induced graphs used for
   restriction propagation.
 
-The intrinsic binary chart/coefficient transport and the final compatibility
-and uniqueness steps in the restriction proof are under active formalization.
+The remaining main-theorem work is concentrated in three explicit places:
+
+- the finite-projective coordinate count showing that hyperplane indicators
+  are point-degree-one (completing DOT duality);
+- instantiating the right-hand common-intersection transport and reconstructing
+  the global markers in restriction Step 3; and
+- formalizing the coefficient-quantization/Ramsey argument and the subsequent
+  line/plane classification for the large-dimension base case `J_q(n,2)`.
 
 ## Building
 

@@ -6,6 +6,7 @@ import GrassmannDegreeOne.Counterexample
 import GrassmannDegreeOne.GrassmannConnectivity
 import GrassmannDegreeOne.GrassmannDuality
 import GrassmannDegreeOne.Johnson
+import GrassmannDegreeOne.MainReduction
 import GrassmannDegreeOne.ProjectiveRamsey
 import GrassmannDegreeOne.ProjectiveRamseyPigeonhole
 import GrassmannDegreeOne.Restriction
