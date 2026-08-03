@@ -165,4 +165,53 @@ theorem exists_globalFourValueDimensionBound_of_zeroReference
   · exact D.injective
   · exact D.transverse
 
+/-- Ambient-uniform form of the dimension bound.  The Ramsey number depends
+only on the finite coefficient palette, not on the space carrying the
+coefficient expansion. -/
+theorem exists_uniformGlobalFourValueDimensionBound_of_zeroReference
+    (B : PlaneIncidenceBasis K R) :
+    ∃ n : ℕ,
+      ∀ (V : Type*) [AddCommGroup V] [Module K V]
+        [FiniteDimensional K V] [Fintype (Point K V)]
+        (S : Submodule K V)
+        (f : Grassmannian K V 2 → ℝ) (c : Point K V → ℝ),
+        IsBoolean K V f → IsCoefficientExpansion K V f c →
+        (∀ q, c q ∈ PlaneCoefficientPalette K R B) →
+        (∀ q : Point K V, memSubspace K V q S → c q = 0) →
+        n + 1 ≤ Module.finrank K S →
+        ∀ q : Point K V,
+          c q = 0 ∨ c q = 1 ∨
+            c q = -(((Nat.card K : ℝ) - 1) / (Nat.card K : ℝ)) ∨
+            c q = 1 / (Nat.card K : ℝ) := by
+  classical
+  letI : Fintype K := Fintype.ofFinite K
+  obtain ⟨n, hn⟩ := exists_completeCoefficientAffineChart_uniform K B 1
+  refine ⟨n, ?_⟩
+  intro V _ _ _ _ S f c hbool hc hpalette hSzero hdim q
+  by_cases hqS : memSubspace K V q S
+  · exact Or.inl (hSzero q hqS)
+  · have hrep : q.rep ∉ S := by
+      intro hmem
+      apply hqS
+      change q.submodule ≤ S
+      rw [Projectivization.submodule_eq,
+        Submodule.span_singleton_le_iff_mem]
+      exact hmem
+    let D := initialReferenceChart_of_finrank K n S hdim
+    obtain ⟨E₀, t, u₀, hE₀, hu₀, hzeroLayer, hnonzeroLayers⟩ :=
+      hn V (Fin n → K) S c hpalette q.rep hrep D.E D.u
+        (by rw [Module.finrank_fin_fun]) D.injective D.transverse
+    let C : CompleteCoefficientAffineChartOneData K S q.rep hrep c :=
+      { E₀ := E₀
+        t := t
+        u₀ := u₀
+        injective := hE₀
+        transverse := hu₀
+        zeroLayer := hzeroLayer
+        nonzeroLayers := hnonzeroLayers }
+    have hw : AffineFlatIsolationWitness K V c q := by
+      simpa using C.prescribedIsolationWitness K hbool hc S q.rep hrep hSzero
+    exact coefficient_mem_fourValues_of_hasIsolatingLine
+      K V hbool hc q hw.hasIsolatingLine
+
 end GrassmannDegreeOne.GeneralQ

@@ -125,6 +125,49 @@ theorem exists_orientedGlobalFourValueDimensionBound
       rw [hconstant q hq, hd]
     exact hn S f' c' hbool' hc' hpalette' hzero' hdim
 
+/-- Ambient-uniform polarity-normalized dimension bound. -/
+theorem exists_uniformOrientedGlobalFourValueDimensionBound
+    {R : Type*} [AddCommGroup R] [Module K R]
+    [Fintype (Point K R)] [Fintype (Grassmannian K R 2)]
+    (B : PlaneIncidenceBasis K R) :
+    ∃ n : ℕ,
+      ∀ (V : Type*) [AddCommGroup V] [Module K V]
+        [FiniteDimensional K V] [Fintype (Point K V)]
+        (S : Submodule K V)
+        (f : Grassmannian K V 2 → ℝ) (c : Point K V → ℝ)
+        (d : ℝ),
+        IsBoolean K V f → IsCoefficientExpansion K V f c →
+        (∀ q, c q ∈ PlaneCoefficientPalette K R B) →
+        (∀ q : Point K V, memSubspace K V q S → c q = d) →
+        (d = 0 ∨ d = 1 / ((Nat.card K : ℝ) + 1)) →
+        n + 1 ≤ Module.finrank K S →
+        (∀ q : Point K V, InRealFourValues K (c q)) ∨
+          ∀ q : Point K V,
+            InRealFourValues K (reflectedRealCoefficient K c q) := by
+  classical
+  obtain ⟨n, hn⟩ :=
+    exists_uniformGlobalFourValueDimensionBound_of_zeroReference K B
+  refine ⟨n, ?_⟩
+  intro V _ _ _ _ S f c d hbool hc hpalette hconstant hd hdim
+  rcases hd with rfl | hd
+  · left
+    exact hn V S f c hbool hc hpalette hconstant hdim
+  · right
+    let f' := functionComplement K V f
+    let c' := reflectedRealCoefficient K c
+    have hbool' : IsBoolean K V f' := hbool.complement
+    have hc' : IsCoefficientExpansion K V f' c' :=
+      reflectedRealCoefficient_expansion K hc
+    have hpalette' : ∀ q, c' q ∈ PlaneCoefficientPalette K R B := by
+      intro q
+      exact reflectedRealCoefficient_mem_palette K B (hpalette q)
+    have hzero' : ∀ q : Point K V,
+        memSubspace K V q S → c' q = 0 := by
+      apply reflectedRealCoefficient_zero_on_subspace K c S
+      intro q hq
+      rw [hconstant q hq, hd]
+    exact hn V S f' c' hbool' hc' hpalette' hzero' hdim
+
 /-- Eventual global four-value theorem in coordinate spaces.  Starting only
 from a Boolean line function and one of its point-coefficient expansions,
 projective Ramsey first supplies a sufficiently large homogeneous reference
@@ -146,8 +189,8 @@ theorem exists_eventualOrientedGlobalFourValues :
     fintypeGrassmannianOfFinite K U₃ 2
   let B := ProjectivePlaneGeometry.planeIncidenceBasis K U₃
     (Module.finrank_fin_fun K)
-  obtain ⟨a, ha⟩ := exists_orientedGlobalFourValueDimensionBound
-    K (V := Fin (max (a + 1) 3) → K) B
+  obtain ⟨a, ha⟩ := exists_uniformOrientedGlobalFourValueDimensionBound
+    K B
   let m := max (a + 1) 3
   have hm : 2 ≤ m := by
     dsimp [m]
@@ -155,6 +198,8 @@ theorem exists_eventualOrientedGlobalFourValues :
   obtain ⟨N, hN⟩ :=
     HomogeneousReference.exists_homogeneousReferenceSubspace K m hm
   refine ⟨N, ?_⟩
+  letI : Fintype (Point K (Fin N → K)) :=
+    fintypePointOfFinite K (Fin N → K)
   intro f c hbool hc
   obtain ⟨W, d, hW, hconstant, hd⟩ := hN f c hbool hc
   have hmN : m ≤ N := by
@@ -171,6 +216,6 @@ theorem exists_eventualOrientedGlobalFourValues :
   have hdim : a + 1 ≤ Module.finrank K W := by
     rw [hW]
     exact le_max_left (a + 1) 3
-  exact ha W f c d hbool hc hpalette hconstant hd hdim
+  exact ha (Fin N → K) W f c d hbool hc hpalette hconstant hd hdim
 
 end GrassmannDegreeOne.GeneralQ

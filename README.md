@@ -87,6 +87,9 @@ The root library currently exposes compiler-verified formalizations of:
   with the initial Ramsey chart and transverse direction constructed from the
   reference-space rank bound, plus Boolean-complement normalization covering
   the nonzero homogeneous-reference branch; and
+- an unconditional eventual oriented-four-value theorem for Boolean
+  degree-one line functions, with the homogeneous reference space and all
+  Ramsey bounds constructed internally; and
 - the post-four-value reflected-orientation dichotomy with an unconditional
   top-or-hyperplane description of the zero/one coefficient locus; and
 - pointwise four-value line certificates, including complete classification

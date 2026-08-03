@@ -27,10 +27,11 @@ variable [Fintype (Point K R)] [Fintype (Grassmannian K R 2)]
 The zero layer is the affine space `b + range L`.  For `α ≠ 0`, coefficients
 are constant on `range L + K b + α u`.  All these vectors are interpreted in
 the projective affine chart `z ↦ [z+p]`. -/
-theorem exists_completeCoefficientAffineChart
+theorem exists_completeCoefficientAffineChart_uniform
     (B : PlaneIncidenceBasis K R) (r : ℕ) :
     ∃ n : ℕ,
-      ∀ (X : Type uK) [AddCommGroup X] [Module K X]
+      ∀ (V : Type*) [AddCommGroup V] [Module K V]
+        (X : Type uK) [AddCommGroup X] [Module K X]
         [FiniteDimensional K X]
         (S : Submodule K V)
         (c : Point K V → ℝ)
@@ -56,13 +57,30 @@ theorem exists_completeCoefficientAffineChart
   let colorType := Fin (Nat.card palette + 1)
   obtain ⟨zeroBound, hzeroBound⟩ :=
     exists_zeroLayer_refinement K colorType r
-  obtain ⟨n, hn⟩ :=
-    exists_coefficientMonochromaticNonzeroLayers K (V := V) (R := R)
-      B zeroBound
+  obtain ⟨n, hn⟩ := exists_refinement_for_layerList
+    K colorType zeroBound (nonzeroScalarList K)
   refine ⟨n, ?_⟩
-  intro X _ _ _ S c hpalette p hp E u hnX hE hu
+  intro V _ _ X _ _ _ S c hpalette p hp E u hnX hE hu
+  let chartCoefficient₁ : S → ℝ :=
+    fun z => c (coefficientChartPoint K S p hp z)
+  have hchartPalette₁ : ∀ z, chartCoefficient₁ z ∈
+      PlaneCoefficientPalette K R B := by
+    intro z
+    exact hpalette _
+  let chartColor₁ : S → colorType :=
+    planePaletteColor K R B chartCoefficient₁ hchartPalette₁
   obtain ⟨E₁, u₁, hE₁, hu₁, hnonzeroCoefficient⟩ :=
-    hn X S c hpalette p hp E u hnX hE hu
+    hn X S chartColor₁ E u (∅ : Set K) hnX hE hu
+      (by simp) (fun a ha => (mem_nonzeroScalarList_iff K a).mp ha)
+  have hnonzeroCoefficient' : ∀ α : K, α ≠ 0 →
+      ∀ x y : Fin zeroBound → K,
+        c (coefficientChartPoint K S p hp (E₁ x + α • u₁)) =
+          c (coefficientChartPoint K S p hp (E₁ y + α • u₁)) := by
+    intro α hα x y
+    obtain ⟨layerColor, hlayer⟩ := hnonzeroCoefficient α
+      (Or.inr ((mem_nonzeroScalarList_iff K α).mpr hα))
+    exact (planePaletteColor_eq_iff K R B chartCoefficient₁
+      hchartPalette₁ _ _).mp ((hlayer x).trans (hlayer y).symm)
   let chartCoefficient : S → ℝ :=
     fun z => c (coefficientChartPoint K S p hp z)
   have hchartPalette : ∀ z, chartCoefficient z ∈
@@ -78,7 +96,7 @@ theorem exists_completeCoefficientAffineChart
     intro x
     apply (planePaletteColor_eq_iff K R B chartCoefficient hchartPalette
       (E₁ x + α • u₁) (E₁ 0 + α • u₁)).2
-    exact hnonzeroCoefficient α hα x 0
+    exact hnonzeroCoefficient' α hα x 0
   have hdimension : zeroBound ≤
       Module.finrank K (Fin zeroBound → K) := by
     rw [Module.finrank_fin_fun]
@@ -105,5 +123,34 @@ theorem exists_completeCoefficientAffineChart
     have hx := hlayer x β
     have hy := hlayer y γ
     simpa [E₀, t, map_add, map_smul] using hx.trans hy.symm
+
+/-- Backward-compatible ambient-specialized form. -/
+theorem exists_completeCoefficientAffineChart
+    (B : PlaneIncidenceBasis K R) (r : ℕ) :
+    ∃ n : ℕ,
+      ∀ (X : Type uK) [AddCommGroup X] [Module K X]
+        [FiniteDimensional K X]
+        (S : Submodule K V)
+        (c : Point K V → ℝ)
+        (hpalette : ∀ q, c q ∈ PlaneCoefficientPalette K R B)
+        (p : V) (hp : p ∉ S)
+        (E : X →ₗ[K] S) (u : S),
+        n ≤ Module.finrank K X →
+        Function.Injective E →
+        u ∉ LinearMap.range E →
+        ∃ (E₀ : (Fin r → K) →ₗ[K] S) (t u₀ : S),
+          Function.Injective E₀ ∧
+          u₀ ∉ LinearMap.range E₀ ∧
+          (∀ x y : Fin r → K,
+            c (coefficientChartPoint K S p hp (t + E₀ x)) =
+              c (coefficientChartPoint K S p hp (t + E₀ y))) ∧
+          ∀ α : K, α ≠ 0 →
+            ∀ (x y : Fin r → K) (β γ : K),
+              c (coefficientChartPoint K S p hp
+                (E₀ x + β • t + α • u₀)) =
+              c (coefficientChartPoint K S p hp
+                (E₀ y + γ • t + α • u₀)) := by
+  obtain ⟨n, hn⟩ := exists_completeCoefficientAffineChart_uniform K B r
+  exact ⟨n, hn V⟩
 
 end GrassmannDegreeOne.GeneralQ
