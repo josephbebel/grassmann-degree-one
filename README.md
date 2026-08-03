@@ -28,20 +28,30 @@ The root library currently exposes compiler-verified formalizations of:
   the arithmetic implication for all binary parameters, conditional only on
   restriction Step 3 and DOT duality;
 - restriction/complementation infrastructure, uniqueness of trivial-form
-  polarity, and common-intersection transport interfaces;
+  polarity, the complete eight-form restriction table, common-intersection
+  transport, coherent intrinsic markers, and stable-range edge-polarity
+  propagation;
 - annihilator Grassmannian duality, the double-dual geometry identity, and
-  transport of all eight trivial forms; and
+  transport of all eight trivial forms;
+- finite-projective point/hyperplane counts and unconditional coordinate DOT
+  duality;
+- projective-plane incidence design laws, explicit inversion of the incidence
+  matrix, coefficient quantization, global transport to one fixed plane
+  palette, and the projective-Ramsey homogeneous-subspace step;
+- classification of the common coefficient on a homogeneous reference
+  subspace as `0` or `1/(q+1)`; and
 - connectivity of the Grassmann graph and the two induced graphs used for
   restriction propagation.
 
-The remaining main-theorem work is concentrated in three explicit places:
+The remaining main-theorem work is concentrated in explicit geometric and
+post-Ramsey steps:
 
-- the finite-projective coordinate count showing that hyperplane indicators
-  are point-degree-one (completing DOT duality);
-- instantiating the right-hand common-intersection transport and reconstructing
-  the global markers in restriction Step 3; and
-- formalizing the coefficient-quantization/Ramsey argument and the subsequent
-  line/plane classification for the large-dimension base case `J_q(n,2)`.
+- the exact support counts for the eight trivial forms on `k`-hyperplanes in a
+  `(k+1)`-space (the arithmetic separation is already proved);
+- gluing coherent local point/covector markers to one ambient trivial form in
+  restriction Step 3; and
+- the repeated affine-Ramsey coefficient isolation and subsequent line/plane
+  classification completing the eventual `J_q(n,2)` theorem.
 
 ## Building
 
