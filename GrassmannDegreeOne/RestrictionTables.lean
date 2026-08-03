@@ -283,6 +283,244 @@ theorem restrictsTo_pointHyperplaneComplement_of_covector_le
     RestrictsTo 𝔽 V U k (.pointHyperplaneComplement p r hpr) .zero :=
   h.complement
 
+/-! ## The complete restriction operation -/
+
+/-- Incidence is preserved when a contained point and a nonzero restricted
+covector are both moved into a subspace. -/
+theorem incident_containedPoint_restrictedCovector_iff
+    (U : Submodule 𝔽 V) (p : Point 𝔽 V) (r : Covector 𝔽 V)
+    (hp : memSubspace 𝔽 V p U) (hr : U.subtype.dualMap r.rep ≠ 0) :
+    Incident 𝔽 U (containedPoint 𝔽 V U p hp)
+        (restrictedCovector 𝔽 V U r hr) ↔ Incident 𝔽 V p r := by
+  let q := containedPoint 𝔽 V U p hp
+  calc
+    Incident 𝔽 U q (restrictedCovector 𝔽 V U r hr) ↔
+        Incident 𝔽 V (Restriction.includePoint U q) r := by
+      induction q using Projectivization.ind with
+      | h x hx =>
+          simp only [Incident, Restriction.includePoint,
+            Projectivization.map_mk, Projectivization.submodule_mk,
+            Submodule.span_singleton_le_iff_mem]
+          exact mem_restrictedCovector_dualCoannihilator 𝔽 V U r hr x
+    _ ↔ Incident 𝔽 V p r := by
+      rw [include_containedPoint 𝔽 V U p hp]
+
+noncomputable local instance restrictionTableDecidable (P : Prop) : Decidable P :=
+  Classical.dec P
+
+/-- Restrict any trivial form to a subspace.  Every branch is chosen so that
+the paper's positive/negative polarity is preserved, including the cases in
+which a point disappears or a covector vanishes identically. -/
+noncomputable def restrictedTrivialForm (U : Submodule 𝔽 V) {k : ℕ} :
+    TrivialForm 𝔽 V k → TrivialForm 𝔽 U k
+  | .zero => .zero
+  | .one => .one
+  | .point p =>
+      if hp : memSubspace 𝔽 V p U then
+        .point (containedPoint 𝔽 V U p hp)
+      else .zero
+  | .pointComplement p =>
+      if hp : memSubspace 𝔽 V p U then
+        .pointComplement (containedPoint 𝔽 V U p hp)
+      else .one
+  | .hyperplane r =>
+      if hr : U ≤ r.submodule.dualCoannihilator then .one
+      else .hyperplane (restrictedCovector 𝔽 V U r (by
+        intro hzero
+        apply hr
+        intro x hx
+        rw [Projectivization.submodule_eq,
+          mem_span_dualCoannihilator_iff]
+        simpa [LinearMap.dualMap_apply] using
+          LinearMap.congr_fun hzero (⟨x, hx⟩ : U)))
+  | .hyperplaneComplement r =>
+      if hr : U ≤ r.submodule.dualCoannihilator then .zero
+      else .hyperplaneComplement (restrictedCovector 𝔽 V U r (by
+        intro hzero
+        apply hr
+        intro x hx
+        rw [Projectivization.submodule_eq,
+          mem_span_dualCoannihilator_iff]
+        simpa [LinearMap.dualMap_apply] using
+          LinearMap.congr_fun hzero (⟨x, hx⟩ : U)))
+  | .pointHyperplane p r hpr =>
+      if hr : U ≤ r.submodule.dualCoannihilator then .one
+      else
+        let hrs : U.subtype.dualMap r.rep ≠ 0 := by
+          intro hzero
+          apply hr
+          intro x hx
+          rw [Projectivization.submodule_eq,
+            mem_span_dualCoannihilator_iff]
+          simpa [LinearMap.dualMap_apply] using
+            LinearMap.congr_fun hzero (⟨x, hx⟩ : U)
+        let s := restrictedCovector 𝔽 V U r hrs
+        if hp : memSubspace 𝔽 V p U then
+          let q := containedPoint 𝔽 V U p hp
+          .pointHyperplane q s (by
+            intro hqs
+            exact hpr ((incident_containedPoint_restrictedCovector_iff
+              𝔽 V U p r hp hrs).1 hqs))
+        else .hyperplane s
+  | .pointHyperplaneComplement p r hpr =>
+      if hr : U ≤ r.submodule.dualCoannihilator then .zero
+      else
+        let hrs : U.subtype.dualMap r.rep ≠ 0 := by
+          intro hzero
+          apply hr
+          intro x hx
+          rw [Projectivization.submodule_eq,
+            mem_span_dualCoannihilator_iff]
+          simpa [LinearMap.dualMap_apply] using
+            LinearMap.congr_fun hzero (⟨x, hx⟩ : U)
+        let s := restrictedCovector 𝔽 V U r hrs
+        if hp : memSubspace 𝔽 V p U then
+          let q := containedPoint 𝔽 V U p hp
+          .pointHyperplaneComplement q s (by
+            intro hqs
+            exact hpr ((incident_containedPoint_restrictedCovector_iff
+              𝔽 V U p r hp hrs).1 hqs))
+        else .hyperplaneComplement s
+
+/-- The complete restriction operation realizes the pointwise restriction. -/
+theorem restrictedTrivialForm_restrictsTo (U : Submodule 𝔽 V) {k : ℕ}
+    (t : TrivialForm 𝔽 V k) :
+    RestrictsTo 𝔽 V U k t (restrictedTrivialForm 𝔽 V U t) := by
+  cases t with
+  | zero => exact restrictsTo_zero 𝔽 V U
+  | one => exact restrictsTo_one 𝔽 V U
+  | point p =>
+      by_cases hp : memSubspace 𝔽 V p U
+      · simpa [restrictedTrivialForm, hp] using
+          restrictsTo_point_of_mem 𝔽 V U (k := k) p hp
+      · simpa [restrictedTrivialForm, hp] using
+          restrictsTo_point_of_not_mem 𝔽 V U (k := k) p hp
+  | pointComplement p =>
+      by_cases hp : memSubspace 𝔽 V p U
+      · simpa [restrictedTrivialForm, hp] using
+          restrictsTo_pointComplement_of_mem 𝔽 V U (k := k) p hp
+      · simpa [restrictedTrivialForm, hp] using
+          restrictsTo_pointComplement_of_not_mem 𝔽 V U (k := k) p hp
+  | hyperplane r =>
+      by_cases hr : U ≤ r.submodule.dualCoannihilator
+      · simpa [restrictedTrivialForm, hr] using
+          restrictsTo_hyperplane_of_le 𝔽 V U (k := k) r hr
+      · let hrs : U.subtype.dualMap r.rep ≠ 0 := by
+          intro hzero
+          apply hr
+          intro x hx
+          rw [Projectivization.submodule_eq,
+            mem_span_dualCoannihilator_iff]
+          simpa [LinearMap.dualMap_apply] using
+            LinearMap.congr_fun hzero (⟨x, hx⟩ : U)
+        simpa [restrictedTrivialForm, hr, hrs] using
+          restrictsTo_hyperplane_of_covectorRestriction 𝔽 V U (k := k) r
+            (restrictedCovector 𝔽 V U r hrs)
+            (restrictedCovector_restrictsTo 𝔽 V U k r hrs)
+  | hyperplaneComplement r =>
+      by_cases hr : U ≤ r.submodule.dualCoannihilator
+      · simpa [restrictedTrivialForm, hr] using
+          restrictsTo_hyperplaneComplement_of_le 𝔽 V U (k := k) r hr
+      · let hrs : U.subtype.dualMap r.rep ≠ 0 := by
+          intro hzero
+          apply hr
+          intro x hx
+          rw [Projectivization.submodule_eq,
+            mem_span_dualCoannihilator_iff]
+          simpa [LinearMap.dualMap_apply] using
+            LinearMap.congr_fun hzero (⟨x, hx⟩ : U)
+        simpa [restrictedTrivialForm, hr, hrs] using
+          restrictsTo_hyperplaneComplement_of_covectorRestriction
+            𝔽 V U (k := k) r (restrictedCovector 𝔽 V U r hrs)
+            (restrictedCovector_restrictsTo 𝔽 V U k r hrs)
+  | pointHyperplane p r hpr =>
+      by_cases hr : U ≤ r.submodule.dualCoannihilator
+      · simpa [restrictedTrivialForm, hr] using
+          restrictsTo_pointHyperplane_of_covector_le
+            𝔽 V U (k := k) p r hpr hr
+      · let hrs : U.subtype.dualMap r.rep ≠ 0 := by
+          intro hzero
+          apply hr
+          intro x hx
+          rw [Projectivization.submodule_eq,
+            mem_span_dualCoannihilator_iff]
+          simpa [LinearMap.dualMap_apply] using
+            LinearMap.congr_fun hzero (⟨x, hx⟩ : U)
+        let s := restrictedCovector 𝔽 V U r hrs
+        have hs := restrictedCovector_restrictsTo 𝔽 V U k r hrs
+        by_cases hp : memSubspace 𝔽 V p U
+        · let q := containedPoint 𝔽 V U p hp
+          have hqs : ¬Incident 𝔽 U q s := fun h =>
+            hpr ((incident_containedPoint_restrictedCovector_iff
+              𝔽 V U p r hp hrs).1 h)
+          simpa [restrictedTrivialForm, hr, hrs, hp, q, s] using
+            restrictsTo_pointHyperplane 𝔽 V U p r hpr q s hqs
+              (restrictsTo_point_of_mem 𝔽 V U (k := k) p hp) hs
+        · simpa [restrictedTrivialForm, hr, hrs, hp, s] using
+            restrictsTo_pointHyperplane_of_point_zero 𝔽 V U p r hpr s
+              (restrictsTo_point_of_not_mem 𝔽 V U (k := k) p hp) hs
+  | pointHyperplaneComplement p r hpr =>
+      by_cases hr : U ≤ r.submodule.dualCoannihilator
+      · have hbase := restrictsTo_pointHyperplane_of_covector_le
+          𝔽 V U (k := k) p r hpr hr
+        simpa [restrictedTrivialForm, hr] using hbase.complement
+      · let hrs : U.subtype.dualMap r.rep ≠ 0 := by
+          intro hzero
+          apply hr
+          intro x hx
+          rw [Projectivization.submodule_eq,
+            mem_span_dualCoannihilator_iff]
+          simpa [LinearMap.dualMap_apply] using
+            LinearMap.congr_fun hzero (⟨x, hx⟩ : U)
+        let s := restrictedCovector 𝔽 V U r hrs
+        have hs := restrictedCovector_restrictsTo 𝔽 V U k r hrs
+        by_cases hp : memSubspace 𝔽 V p U
+        · let q := containedPoint 𝔽 V U p hp
+          have hqs : ¬Incident 𝔽 U q s := fun h =>
+            hpr ((incident_containedPoint_restrictedCovector_iff
+              𝔽 V U p r hp hrs).1 h)
+          have hbase := restrictsTo_pointHyperplane 𝔽 V U p r hpr q s hqs
+            (restrictsTo_point_of_mem 𝔽 V U (k := k) p hp) hs
+          simpa [restrictedTrivialForm, hr, hrs, hp, q, s] using
+            hbase.complement
+        · have hbase := restrictsTo_pointHyperplane_of_point_zero
+            𝔽 V U p r hpr s
+            (restrictsTo_point_of_not_mem 𝔽 V U (k := k) p hp) hs
+          simpa [restrictedTrivialForm, hr, hrs, hp, s] using
+            hbase.complement
+
+/-- Restriction preserves the positive/negative class in every degeneration
+branch of the table. -/
+theorem polarity_restrictedTrivialForm (U : Submodule 𝔽 V) {k : ℕ}
+    (t : TrivialForm 𝔽 V k) :
+    TrivialForm.polarity 𝔽 U (restrictedTrivialForm 𝔽 V U t) =
+      TrivialForm.polarity 𝔽 V t := by
+  cases t with
+  | zero => rfl
+  | one => rfl
+  | point p =>
+      by_cases hp : memSubspace 𝔽 V p U <;>
+        simp [restrictedTrivialForm, hp, TrivialForm.polarity]
+  | pointComplement p =>
+      by_cases hp : memSubspace 𝔽 V p U <;>
+        simp [restrictedTrivialForm, hp, TrivialForm.polarity]
+  | hyperplane r =>
+      by_cases hr : U ≤ r.submodule.dualCoannihilator <;>
+        simp [restrictedTrivialForm, hr, TrivialForm.polarity]
+  | hyperplaneComplement r =>
+      by_cases hr : U ≤ r.submodule.dualCoannihilator <;>
+        simp [restrictedTrivialForm, hr, TrivialForm.polarity]
+  | pointHyperplane p r hpr =>
+      by_cases hr : U ≤ r.submodule.dualCoannihilator
+      · simp [restrictedTrivialForm, hr, TrivialForm.polarity]
+      · by_cases hp : memSubspace 𝔽 V p U <;>
+          simp [restrictedTrivialForm, hr, hp, TrivialForm.polarity]
+  | pointHyperplaneComplement p r hpr =>
+      by_cases hr : U ≤ r.submodule.dualCoannihilator
+      · simp [restrictedTrivialForm, hr, TrivialForm.polarity]
+      · by_cases hp : memSubspace 𝔽 V p U <;>
+          simp [restrictedTrivialForm, hr, hp, TrivialForm.polarity]
+
 /-! ## Interfaces to graph propagation -/
 
 /-- The common ambient intersection, regarded as a submodule of the left
@@ -311,8 +549,55 @@ structure AdjacentPolarityComparison {k n : ℕ}
     (data.trivialization W).form leftForm
   right_restricts : RestrictsTo 𝔽 W'.1 (rightIntersection 𝔽 V W W') k
     (data.trivialization W').form rightForm
+  left_form_eq : TrivialForm.polarity 𝔽
+    (leftIntersection 𝔽 V W W') leftForm = intersectionPolarity
+  right_form_eq : TrivialForm.polarity 𝔽
+    (rightIntersection 𝔽 V W W') rightForm = intersectionPolarity
   left_eq : data.localPolarity W = intersectionPolarity
   right_eq : data.localPolarity W' = intersectionPolarity
+
+/-- The unconditional output of the complete restriction table.  Unlike
+`AdjacentPolarityComparison`, this structure does not presuppose that the two
+local polarities agree; it records that each restriction preserves its own
+container's polarity. -/
+structure AdjacentRestrictionPresentations {k n : ℕ}
+    {f : Grassmannian 𝔽 V k → ℝ}
+    (data : LocalClassification (n := n) 𝔽 V f)
+    (W W' : Grassmannian 𝔽 V n) where
+  leftForm : TrivialForm 𝔽 (leftIntersection 𝔽 V W W') k
+  rightForm : TrivialForm 𝔽 (rightIntersection 𝔽 V W W') k
+  left_restricts : RestrictsTo 𝔽 W.1 (leftIntersection 𝔽 V W W') k
+    (data.trivialization W).form leftForm
+  right_restricts : RestrictsTo 𝔽 W'.1 (rightIntersection 𝔽 V W W') k
+    (data.trivialization W').form rightForm
+  left_polarity : data.localPolarity W = TrivialForm.polarity 𝔽
+    (leftIntersection 𝔽 V W W') leftForm
+  right_polarity : data.localPolarity W' = TrivialForm.polarity 𝔽
+    (rightIntersection 𝔽 V W W') rightForm
+
+/-- The complete restriction table constructs polarity-preserving
+presentations on both subtype models of every common intersection. -/
+noncomputable def AdjacentRestrictionPresentations.ofRestrictionTable
+    {k n : ℕ} {f : Grassmannian 𝔽 V k → ℝ}
+    (data : LocalClassification (n := n) 𝔽 V f)
+    (W W' : Grassmannian 𝔽 V n) :
+    AdjacentRestrictionPresentations 𝔽 V data W W' where
+  leftForm := restrictedTrivialForm 𝔽 W.1
+    (leftIntersection 𝔽 V W W') (data.trivialization W).form
+  rightForm := restrictedTrivialForm 𝔽 W'.1
+    (rightIntersection 𝔽 V W W') (data.trivialization W').form
+  left_restricts := restrictedTrivialForm_restrictsTo
+    (𝔽 := 𝔽) (V := W.1) (leftIntersection 𝔽 V W W')
+      (data.trivialization W).form
+  right_restricts := restrictedTrivialForm_restrictsTo
+    (𝔽 := 𝔽) (V := W'.1) (rightIntersection 𝔽 V W W')
+      (data.trivialization W').form
+  left_polarity := (polarity_restrictedTrivialForm
+    (𝔽 := 𝔽) (V := W.1) (leftIntersection 𝔽 V W W')
+      (data.trivialization W).form).symm
+  right_polarity := (polarity_restrictedTrivialForm
+    (𝔽 := 𝔽) (V := W'.1) (rightIntersection 𝔽 V W W')
+      (data.trivialization W').form).symm
 
 /-- Explicit adjacent restriction-table comparisons supply exactly the edge
 hypothesis consumed by `RestrictionPropagation`. -/
