@@ -13,6 +13,20 @@ The intended scope includes:
 
 The project uses Lean 4 and mathlib.
 
+## Formalization status
+
+The root library currently exposes compiler-verified formalizations of:
+
+- the Johnson-scheme classification (Theorem A.1);
+- affine Ramsey from multidimensional Hales--Jewett;
+- the intrinsic nontrivial Boolean degree-one function on `J₃(4,2)`;
+- restriction/complementation infrastructure; and
+- connectivity of the Grassmann graph and the two induced graphs used for
+  restriction propagation.
+
+The binary base case, the affine-to-projective Ramsey reduction, and the final
+restriction propagation to the main theorem are under active formalization.
+
 ## Building
 
 ```sh
