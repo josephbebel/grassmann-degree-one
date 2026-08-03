@@ -181,6 +181,62 @@ structure HyperplaneCoordinateLaw [Fintype (Point K V)] (k : ℕ) : Prop where
   hyperplane_as_point : ∀ r : Covector K V,
     HasDegreeOne K V (hyperplaneIndicator K V r : Grassmannian K V k → ℝ)
 
+/-- The two numerical identities in the standard projective-design proof.
+For a finite field these constants are `[k]_q` and `q^(k-1)`. -/
+noncomputable def pointOutsideHyperplaneTerm {k : ℕ}
+    (p : Point K V) (r : Covector K V) (W : Grassmannian K V k) : ℝ := by
+  classical
+  exact if ¬Incident K V p r then pointIndicator K V p W else 0
+
+structure HyperplaneDesignCountLaw [Fintype (Point K V)] (k : ℕ) where
+  pointCount : ℝ
+  outsideCount : ℝ
+  pointCount_ne_zero : pointCount ≠ 0
+  outsideCount_ne_zero : outsideCount ≠ 0
+  total_points : ∀ W : Grassmannian K V k,
+    (∑ p : Point K V, pointIndicator K V p W) = pointCount
+  points_outside_hyperplane : ∀ (r : Covector K V)
+      (W : Grassmannian K V k),
+    (∑ p : Point K V,
+      pointOutsideHyperplaneTerm K V p r W) =
+        outsideCount * (1 - hyperplaneIndicator K V r W)
+
+/-- The two projective counts give an explicit point-coordinate expansion of
+every hyperplane indicator. -/
+theorem hyperplaneCoordinateLaw_of_designCounts
+    [Fintype (Point K V)] (k : ℕ)
+    (counts : HyperplaneDesignCountLaw K V k) :
+    HyperplaneCoordinateLaw K V k where
+  hyperplane_as_point r := by
+    classical
+    refine ⟨fun p ↦
+      counts.pointCount⁻¹ -
+        if ¬Incident K V p r then counts.outsideCount⁻¹ else 0,
+      fun W ↦ ?_⟩
+    calc
+      hyperplaneIndicator K V r W =
+          counts.pointCount⁻¹ * counts.pointCount -
+            counts.outsideCount⁻¹ *
+              (counts.outsideCount *
+                (1 - hyperplaneIndicator K V r W)) := by
+        field_simp [counts.pointCount_ne_zero, counts.outsideCount_ne_zero] <;>
+          ring
+      _ = counts.pointCount⁻¹ *
+            (∑ p : Point K V, pointIndicator K V p W) -
+          counts.outsideCount⁻¹ *
+            (∑ p : Point K V,
+              pointOutsideHyperplaneTerm K V p r W) := by
+        rw [counts.total_points W, counts.points_outside_hyperplane r W]
+      _ = ∑ p : Point K V,
+          (counts.pointCount⁻¹ -
+            if ¬Incident K V p r then counts.outsideCount⁻¹ else 0) *
+              pointIndicator K V p W := by
+        rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
+        apply Finset.sum_congr rfl
+        intro p _
+        by_cases hpr : ¬Incident K V p r <;>
+          simp [pointOutsideHyperplaneTerm, hpr] <;> ring
+
 /-- Coordinatewise span containment in both directions extends to arbitrary
 finite linear combinations. -/
 theorem hyperplaneDegreeOne_iff_degreeOne_of_coordinateLaws
@@ -544,10 +600,10 @@ indicators vanish. -/
 structure DualityTransportLaws [FiniteDimensional K V]
     [Fintype (Point K V)] [Fintype (Point K (Module.Dual K V))]
     (n k : ℕ) (hn : Module.finrank K V = n)
-    (hkpos : 0 < k) (hklt : k < n) : Prop where
-  primalHyperplaneCoordinates : HyperplaneCoordinateLaw K V k
-  dualHyperplaneCoordinates :
-    HyperplaneCoordinateLaw K (Module.Dual K V) (n - k)
+    (hkpos : 0 < k) (hklt : k < n) where
+  primalDesignCounts : HyperplaneDesignCountLaw K V k
+  dualDesignCounts :
+    HyperplaneDesignCountLaw K (Module.Dual K V) (n - k)
 
 /-- Once the two coordinate-span laws are available, DOT is invariant under
 interchanging dimension and codimension. -/
@@ -559,7 +615,10 @@ theorem isDOT_iff_of_dualityTransportLaws [FiniteDimensional K V]
     IsDOT K V k ↔ IsDOT K (Module.Dual K V) (n - k) := by
   let e := annihilatorGrassmannianEquiv K V n k hn hklt.le
   let coordinateLaws := pointHyperplaneCoordinateLaws_of_dual K V
-    n k hn hklt.le laws.primalHyperplaneCoordinates laws.dualHyperplaneCoordinates
+    n k hn hklt.le
+      (hyperplaneCoordinateLaw_of_designCounts K V k laws.primalDesignCounts)
+      (hyperplaneCoordinateLaw_of_designCounts K (Module.Dual K V) (n - k)
+        laws.dualDesignCounts)
   let trivialData : TrivialFormTransportData K V e :=
     explicitTrivialFormTransportData K V (doubleDualGeometryLaw K V)
       n k hn hklt.le
