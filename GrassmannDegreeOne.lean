@@ -73,6 +73,7 @@ import GrassmannDegreeOne.CoefficientPlacementTriviality
 import GrassmannDegreeOne.OrientedPointwiseLineDataConstruction
 import GrassmannDegreeOne.EventualLineDOT
 import GrassmannDegreeOne.MainTheorem
+import GrassmannDegreeOne.BinaryMainTheorem
 import GrassmannDegreeOne.Restriction
 import GrassmannDegreeOne.RestrictionCommonIntersection
 import GrassmannDegreeOne.RestrictionMarkerCoherence
