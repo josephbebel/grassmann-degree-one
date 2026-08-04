@@ -363,17 +363,17 @@ theorem f3_coefficient_pair_classes :
       (∃ t, t ≠ 0 ∧ a = t ∧ b = -t) := by
   decide +kernel
 
-theorem Independent.left_ne (h : Independent u v) : u ≠ 0 := h.1
+theorem Independent.left_ne {u v : Vec} (h : Independent u v) : u ≠ 0 := h.1
 
-theorem Independent.right_ne (h : Independent u v) : v ≠ 0 := h.2.1
+theorem Independent.right_ne {u v : Vec} (h : Independent u v) : v ≠ 0 := h.2.1
 
-theorem Independent.add_ne (h : Independent u v) : u + v ≠ 0 := by
+theorem Independent.add_ne {u v : Vec} (h : Independent u v) : u + v ≠ 0 := by
   intro huv
   apply h.2.2 (-1)
   rw [neg_smul, one_smul]
   exact eq_neg_of_add_eq_zero_right huv
 
-theorem Independent.sub_ne (h : Independent u v) : u - v ≠ 0 := by
+theorem Independent.sub_ne {u v : Vec} (h : Independent u v) : u - v ≠ 0 := by
   intro huv
   apply h.2.2 1
   have huv' : u = v := sub_eq_zero.mp huv
@@ -382,7 +382,7 @@ theorem Independent.sub_ne (h : Independent u v) : u - v ≠ 0 := by
 /-- The executable independence predicate agrees with linear independence of
 the corresponding two-vector family (listed in the order convenient for
 `linearIndependent_fin2`). -/
-theorem Independent.linearIndependent (h : Independent u v) :
+theorem Independent.linearIndependent {u v : Vec} (h : Independent u v) :
     LinearIndependent F3 ![v, u] := by
   refine (linearIndependent_fin2 (K := F3) (f := ![v, u])).mpr ⟨?_, ?_⟩
   · change u ≠ 0

@@ -336,6 +336,7 @@ namespace RightRestrictionTransport
 /-- Transported right evaluation is the original ambient restriction. -/
 theorem realizes_common
     {data : LocalClassification (n := n) 𝔽 V f}
+    {W W' : Grassmannian 𝔽 V n}
     (T : RightRestrictionTransport (k := k) (𝔽 := 𝔽) (V := V) data W W') :
     ∀ X : Grassmannian 𝔽 (leftIntersection 𝔽 V W W') k,
       TrivialForm.eval (𝔽 := 𝔽)
@@ -368,6 +369,7 @@ theorem realizes_common
 
 theorem polarity
     {data : LocalClassification (n := n) 𝔽 V f}
+    {W W' : Grassmannian 𝔽 V n}
     (T : RightRestrictionTransport (k := k) (𝔽 := 𝔽) (V := V) data W W') :
     data.localPolarity W' = TrivialForm.polarity 𝔽
       (leftIntersection 𝔽 V W W') T.transportedRightForm :=
@@ -443,6 +445,8 @@ namespace CommonIntersectionPresentations
 /-- The two transported forms present the same function on the common
 intersection. -/
 theorem evaluationsEqual
+    {data : LocalClassification (n := n) 𝔽 V f}
+    {W W' : Grassmannian 𝔽 V n}
     (P : CommonIntersectionPresentations (k := k) (𝔽 := 𝔽) (V := V)
       data W W') :
     TrivialForm.EvaluationsEqual 𝔽 (leftIntersection 𝔽 V W W')

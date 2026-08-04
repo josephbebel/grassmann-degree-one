@@ -177,7 +177,7 @@ private theorem lineCoords_projectively_injective :
     ∀ (i j : Fin 4) (t : F3), t ≠ 0 → t • lineCoords j = lineCoords i → i = j := by
   decide +kernel
 
-private theorem Independent.combo_injective (h : Independent u v) :
+private theorem Independent.combo_injective {u v : Vec} (h : Independent u v) :
     Function.Injective (fun c : Fin 2 → F3 ↦ c 0 • v + c 1 • u) := by
   intro a b hab
   apply h.linearIndependent.fintypeLinearCombination_injective

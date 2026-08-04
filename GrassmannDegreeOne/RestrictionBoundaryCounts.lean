@@ -14,6 +14,8 @@ namespace GrassmannDegreeOne
 
 open scoped LinearAlgebra.Projectivization
 
+universe uᵥ
+
 variable (𝔽 : Type*) [Field 𝔽] [Finite 𝔽]
 variable (V : Type*) [AddCommGroup V] [Module 𝔽 V]
 
