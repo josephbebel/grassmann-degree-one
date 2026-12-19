@@ -63,7 +63,7 @@ theorem canonicalPointMarker_realizes {k : ℕ}
   cases t <;>
     simp_all [canonicalPointMarker, PointMarkerRealized] <;>
     subst m <;>
-    simp_all [PointMarkerRealized]
+    simp_all
 
 theorem canonicalCovectorMarker_realizes {k : ℕ}
     (t : TrivialForm 𝔽 V k) (r : Covector 𝔽 V)
@@ -72,13 +72,13 @@ theorem canonicalCovectorMarker_realizes {k : ℕ}
   cases t <;>
     simp_all [canonicalCovectorMarker, CovectorMarkerRealized] <;>
     subst r <;>
-    simp_all [CovectorMarkerRealized]
+    simp_all
 
 /-- The one-spare-dimension uniqueness statement missing from the current
 geometric separation argument.  It concerns `k`-hyperplanes in a
 `(k+1)`-dimensional space and is the smallest evaluation lemma needed at the
 `n = k+2` Step 3 boundary. -/
-def CodimensionOnePolarityUnique (universeWitness : Type uᵥ) (k : ℕ) : Prop :=
+def CodimensionOnePolarityUnique (_universeWitness : Type uᵥ) (k : ℕ) : Prop :=
   ∀ (M : Type uᵥ) [AddCommGroup M] [Module 𝔽 M] [FiniteDimensional 𝔽 M],
     Module.finrank 𝔽 M = k + 1 → PolarityUnique 𝔽 M k
 
@@ -92,7 +92,7 @@ For a field of order `q`, the four possible positive support sizes are
 Thus this predicate reduces the boundary to standard projective incidence
 counts rather than another geometric separation matrix. -/
 def CodimensionOneSupportCardinalitySeparated [Finite 𝔽]
-    (universeWitness : Type uᵥ) (k : ℕ) : Prop :=
+    (_universeWitness : Type uᵥ) (k : ℕ) : Prop :=
   ∀ (M : Type uᵥ) [AddCommGroup M] [Module 𝔽 M] [FiniteDimensional 𝔽 M],
     Module.finrank 𝔽 M = k + 1 →
       ∀ t s : TrivialForm 𝔽 M k,
@@ -102,6 +102,7 @@ def CodimensionOneSupportCardinalitySeparated [Finite 𝔽]
           Nat.card {W : Grassmannian 𝔽 M k //
             eval (𝔽 := 𝔽) (V := M) s W = 1}
 
+omit [AddCommGroup V] [Module 𝔽 V] in
 /-- Distinct support cardinalities give boundary polarity uniqueness. -/
 theorem codimensionOnePolarityUnique_of_supportCardinalitySeparated
     [Finite 𝔽] {k : ℕ}
@@ -196,7 +197,7 @@ theorem isTrivial_of_ambientReconstruction
       (Submodule.comapSubtypeEquivOfLe hXU).finrank_eq.trans X.2⟩
   have hinclude : Restriction.includeGrassmannian U Y = X := by
     apply Subtype.ext
-    simpa [Y, Restriction.includeGrassmannian,
+    simp [Y, Restriction.includeGrassmannian,
       Submodule.map_comap_subtype, inf_of_le_right hXU]
   have hf := congrFun (data.trivialization W).realizes Y
   have ht := congrFun (hreconstruct W) Y

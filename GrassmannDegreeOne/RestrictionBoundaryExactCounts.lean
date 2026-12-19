@@ -23,6 +23,7 @@ noncomputable def linePointEquiv (L : Type*) [AddCommGroup L] [Module 𝔽 L] :
     Grassmannian 𝔽 L 1 ≃ Point 𝔽 L :=
   (Projectivization.equivSubmodule 𝔽 L).symm
 
+omit [Finite 𝔽] in
 @[simp]
 theorem linePointEquiv_submodule (L : Type*) [AddCommGroup L] [Module 𝔽 L]
     (W : Grassmannian 𝔽 L 1) :
@@ -43,11 +44,12 @@ theorem natCard_grassmannian_one
       rw [Projectivization.card_of_finrank 𝔽 L hdim]
       rfl
 
+omit [Finite 𝔽] in
 theorem memSubspace_line_iff_eq
     (L : Type*) [AddCommGroup L] [Module 𝔽 L]
     (p : Point 𝔽 L) (W : Grassmannian 𝔽 L 1) :
     memSubspace 𝔽 L p W.1 ↔ p = linePointEquiv 𝔽 L W := by
-  letI : FiniteDimensional 𝔽 W.1 :=
+  let : FiniteDimensional 𝔽 W.1 :=
     FiniteDimensional.of_finrank_pos (by rw [W.2]; omega)
   constructor
   · intro hp
@@ -59,6 +61,7 @@ theorem memSubspace_line_iff_eq
     change (linePointEquiv 𝔽 L W).submodule ≤ W.1
     rw [linePointEquiv_submodule]
 
+omit [Finite 𝔽] in
 /-- A point coordinate on projective lines has singleton support. -/
 theorem evaluationSupportCard_point_on_lines
     (L : Type*) [AddCommGroup L] [Module 𝔽 L]
@@ -109,7 +112,9 @@ theorem evaluationSupportCard_hyperplane_on_lines
       exact (hyperplaneIndicator_eq_one_iff 𝔽 L r W.1).1 W.2⟩
     invFun p := ⟨(linePointEquiv 𝔽 L).symm p.1, by
       apply (hyperplaneIndicator_eq_one_iff 𝔽 L r _).2
-      simpa [H, linePointEquiv_submodule] using p.2⟩
+      rw [← linePointEquiv_submodule 𝔽 L
+        ((linePointEquiv 𝔽 L).symm p.1)]
+      simpa [memSubspace, H] using p.2⟩
     left_inv W := by
       apply Subtype.ext
       exact (linePointEquiv 𝔽 L).symm_apply_apply W.1
@@ -128,6 +133,7 @@ theorem evaluationSupportCard_hyperplane_on_lines
       rw [Projectivization.card_of_finrank 𝔽 H hHdim]
       rfl
 
+omit [Finite 𝔽] in
 /-- Support cardinality is preserved by annihilator duality together with the
 explicit constructor swap. -/
 theorem evaluationSupportCard_dual
@@ -185,7 +191,7 @@ noncomputable def expectedLineSupportCard (k : ℕ) {L : Type*}
 /-- Final line-incidence enumeration.  Its primitive content is that a point
 coordinate has singleton support and a hyperplane coordinate has `[k]_q`
 points of support; the other six rows are unions and complements. -/
-def CodimensionOneLineExactSupportCounts (universeWitness : Type uV)
+def CodimensionOneLineExactSupportCounts (_universeWitness : Type uV)
     (k : ℕ) : Prop :=
   ∀ (L : Type uV) [AddCommGroup L] [Module 𝔽 L] [FiniteDimensional 𝔽 L],
     Module.finrank 𝔽 L = k + 1 →
@@ -195,7 +201,7 @@ def CodimensionOneLineExactSupportCounts (universeWitness : Type uV)
 /-- The two elementary finite-set identities left after the primitive point
 and hyperplane counts: complementation takes the support complement, and the
 two nonincident summands in a mixed form have disjoint support. -/
-def LineSupportBooleanAlgebra (universeWitness : Type uV) : Prop :=
+def LineSupportBooleanAlgebra (_universeWitness : Type uV) : Prop :=
   ∀ (L : Type uV) [AddCommGroup L] [Module 𝔽 L] [FiniteDimensional 𝔽 L],
     (∀ t : TrivialForm 𝔽 L 1,
       evaluationSupportCard 𝔽 L (t.complement) =
@@ -211,14 +217,14 @@ theorem lineSupportBooleanAlgebra (universeWitness : Type uV) :
     LineSupportBooleanAlgebra 𝔽 universeWitness := by
   unfold LineSupportBooleanAlgebra
   intro L _ _ _
-  letI : Finite L := Module.finite_of_finite 𝔽
-  letI : Finite (Submodule 𝔽 L) :=
+  let : Finite L := Module.finite_of_finite 𝔽
+  let : Finite (Submodule 𝔽 L) :=
     Finite.of_injective (fun S : Submodule 𝔽 L ↦ (S : Set L))
       SetLike.coe_injective
-  letI : Finite (Grassmannian 𝔽 L 1) :=
+  let : Finite (Grassmannian 𝔽 L 1) :=
     Finite.of_injective (fun W : Grassmannian 𝔽 L 1 ↦ W.1)
       Subtype.val_injective
-  letI : Fintype (Grassmannian 𝔽 L 1) := Fintype.ofFinite _
+  let : Fintype (Grassmannian 𝔽 L 1) := Fintype.ofFinite _
   constructor
   · intro t
     let P : Grassmannian 𝔽 L 1 → Prop := fun W =>
@@ -318,7 +324,7 @@ theorem codimensionOneLineExactSupportCounts_of_booleanAlgebra
   have hsucc := projectivePointNumber_succ 𝔽 k
   cases t with
   | zero => simp [expectedLineSupportCard]
-  | one => simpa [expectedLineSupportCard, htotal]
+  | one => simp [expectedLineSupportCard, htotal]
   | point p =>
       simpa [expectedLineSupportCard] using
         evaluationSupportCard_point_on_lines 𝔽 L p
@@ -350,6 +356,7 @@ theorem codimensionOneLineExactSupportCounts_of_booleanAlgebra
       simpa [expectedLineSupportCard, TrivialForm.complement] using
         hc.trans (by omega)
 
+omit [Finite 𝔽] in
 /-- The line enumeration implies all eight exact support counts for
 `k`-hyperplanes. -/
 theorem codimensionOneExactSupportCounts_of_lineCounts

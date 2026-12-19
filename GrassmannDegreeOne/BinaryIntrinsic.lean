@@ -116,10 +116,10 @@ theorem chartTransportLaws (chart : PG4Chart) : ChartTransportLaws chart := by
         by_contra hxq
         have hall := encoded_line_in_plane_of_pair E h q x
           (Ne.symm hxq) hqE hxE hqH hxH
-        exact hLH (line_le_plane_of_chart chart L H (by simpa [E, h] using hall))
+        exact hLH (line_le_plane_of_chart chart L H hall)
       obtain ⟨a, b, c, hab, hac, hbc, hE⟩ := Finset.card_eq_three.mp E.card
       have hqabc : q = a ∨ q = b ∨ q = c := by
-        have hqE' : q ∈ E.points := by simpa using hqE
+        have hqE' : q ∈ E.points := hqE
         rw [hE] at hqE'
         simpa using hqE'
       rcases hqabc with rfl | rfl | rfl

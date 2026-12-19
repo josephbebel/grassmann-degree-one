@@ -109,9 +109,11 @@ theorem adjacentCanonicalCovectorProjectiveCompatibility
                 (leftIntersection K M W W') R.leftForm = none := by
               simpa [R, AdjacentRestrictionPresentations.ofRestrictionTable] using
                 restricted_covectorMarker_none_of_none K
-                  (leftIntersection K M W W') (data.trivialization W).form hmW
+                  (leftIntersection K M W W')
+                  (data.toLocalClassification.trivialization W).form hmW
             have hr := canonicalCovectorMarker_restrictedTrivialForm_of_eq_some
-              K (rightIntersection K M W W') (data.trivialization W').form
+              K (rightIntersection K M W W')
+                (data.toLocalClassification.trivialization W').form
                 t hmW' ht
             change TrivialForm.canonicalCovectorMarker K
               (rightIntersection K M W W') R.rightForm = _ at hr
@@ -131,7 +133,8 @@ theorem adjacentCanonicalCovectorProjectiveCompatibility
               simpa [canonicalCovectorFunctional, hmW] using this
             · simp [canonicalCovectorFunctional, hmW']
           · have hl := canonicalCovectorMarker_restrictedTrivialForm_of_eq_some
-              K (leftIntersection K M W W') (data.trivialization W).form
+              K (leftIntersection K M W W')
+                (data.toLocalClassification.trivialization W).form
                 s hmW hs
             change TrivialForm.canonicalCovectorMarker K
               (leftIntersection K M W W') R.leftForm = _ at hl
@@ -139,7 +142,8 @@ theorem adjacentCanonicalCovectorProjectiveCompatibility
                 (rightIntersection K M W W') R.rightForm = none := by
               simpa [R, AdjacentRestrictionPresentations.ofRestrictionTable] using
                 restricted_covectorMarker_none_of_none K
-                  (rightIntersection K M W W') (data.trivialization W').form hmW'
+                  (rightIntersection K M W W')
+                  (data.toLocalClassification.trivialization W').form hmW'
             have : False := by
               rw [hl, hr] at hmarkerEq
               simp at hmarkerEq
@@ -150,11 +154,13 @@ theorem adjacentCanonicalCovectorProjectiveCompatibility
                 (leftIntersection K M W W') R.leftForm = none := by
               simpa [R, AdjacentRestrictionPresentations.ofRestrictionTable] using
                 restricted_covectorMarker_none_of_some_of_zero K
-                  (leftIntersection K M W W') (data.trivialization W).form s hmW hs
+                  (leftIntersection K M W W')
+                  (data.toLocalClassification.trivialization W).form s hmW hs
             have ht : (rightIntersection K M W W').subtype.dualMap t.rep = 0 := by
               by_contra ht
               have hr := canonicalCovectorMarker_restrictedTrivialForm_of_eq_some
-                K (rightIntersection K M W W') (data.trivialization W').form
+                K (rightIntersection K M W W')
+                  (data.toLocalClassification.trivialization W').form
                   t hmW' ht
               change TrivialForm.canonicalCovectorMarker K
                 (rightIntersection K M W W') R.rightForm = _ at hr
@@ -172,7 +178,8 @@ theorem adjacentCanonicalCovectorProjectiveCompatibility
           · have ht : (rightIntersection K M W W').subtype.dualMap t.rep ≠ 0 := by
               intro ht
               have hl := canonicalCovectorMarker_restrictedTrivialForm_of_eq_some
-                K (leftIntersection K M W W') (data.trivialization W).form
+                K (leftIntersection K M W W')
+                  (data.toLocalClassification.trivialization W).form
                   s hmW hs
               change TrivialForm.canonicalCovectorMarker K
                 (leftIntersection K M W W') R.leftForm = _ at hl
@@ -180,13 +187,16 @@ theorem adjacentCanonicalCovectorProjectiveCompatibility
                   (rightIntersection K M W W') R.rightForm = none := by
                 simpa [R, AdjacentRestrictionPresentations.ofRestrictionTable] using
                   restricted_covectorMarker_none_of_some_of_zero K
-                    (rightIntersection K M W W') (data.trivialization W').form t hmW' ht
+                    (rightIntersection K M W W')
+                    (data.toLocalClassification.trivialization W').form t hmW' ht
               rw [hl, hr] at hmarkerEq
               simp at hmarkerEq
             have hl := canonicalCovectorMarker_restrictedTrivialForm_of_eq_some
-              K (leftIntersection K M W W') (data.trivialization W).form s hmW hs
+              K (leftIntersection K M W W')
+                (data.toLocalClassification.trivialization W).form s hmW hs
             have hr := canonicalCovectorMarker_restrictedTrivialForm_of_eq_some
-              K (rightIntersection K M W W') (data.trivialization W').form t hmW' ht
+              K (rightIntersection K M W W')
+                (data.toLocalClassification.trivialization W').form t hmW' ht
             change TrivialForm.canonicalCovectorMarker K
               (leftIntersection K M W W') R.leftForm = _ at hl
             change TrivialForm.canonicalCovectorMarker K

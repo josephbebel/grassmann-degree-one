@@ -248,7 +248,7 @@ theorem exists_ambientCovector_matching_local
     exact s.rep_nonzero ((smul_eq_zero.mp hazero).resolve_left a.ne_zero)
   obtain ⟨x, hx⟩ : ∃ x : W.1, W.1.subtype.dualMap r.rep x ≠ 0 := by
     by_contra hall
-    push_neg at hall
+    push Not at hall
     apply hrestrict_ne
     ext x
     exact hall x
@@ -312,7 +312,7 @@ markers once there is one spare dimension.  This is the exact uniqueness
 statement not supplied by `TrivialForm.PolarityUnique`: the latter remembers
 only the two-element polarity, whereas marker propagation must remember the
 point or covector carried by a constructor. -/
-def SamePolarityCanonicalMarkerUnique (universeWitness : Type uM) : Prop :=
+def SamePolarityCanonicalMarkerUnique (_universeWitness : Type uM) : Prop :=
   ∀ (M : Type uM) [AddCommGroup M] [Module K M] [FiniteDimensional K M],
     ∀ {k : ℕ}, 2 ≤ k → k + 1 ≤ Module.finrank K M →
       ∀ (t s : TrivialForm K M k),
@@ -351,12 +351,12 @@ theorem canonicalCovectorMarker_pullTrivialForm
 through intrinsic canonical local markers.  The numerical and polarity
 hypotheses are essential: without them arbitrary chosen local
 trivializations can represent the same function with different markers. -/
-def CanonicalPointMarkerEdgeLaw (universeWitness : Type uM) : Prop :=
+def CanonicalPointMarkerEdgeLaw (_universeWitness : Type uM) : Prop :=
   ∀ (M : Type uM) [AddCommGroup M] [Module K M] [FiniteDimensional K M],
     ∀ {k n : ℕ} {f : Grassmannian K M k → ℝ}
       (data : CoherentLocalClassification (n := n) K M f)
-      (h2k : 2 ≤ k) (hkn : k + 2 ≤ n)
-      (huniform : ∃ s : RestrictionPolarity,
+      (_h2k : 2 ≤ k) (_hkn : k + 2 ≤ n)
+      (_huniform : ∃ s : RestrictionPolarity,
         ∀ W : Grassmannian K M n,
           data.toLocalClassification.localPolarity W = s)
       (p : Point K M) (sign : PointMarkerSign),
@@ -368,12 +368,12 @@ def CanonicalPointMarkerEdgeLaw (universeWitness : Type uM) : Prop :=
 /-- The exact adjacent-edge row required to propagate an ambient covector
 through intrinsic canonical local markers in the same dimension and
 uniform-polarity range. -/
-def CanonicalCovectorMarkerEdgeLaw (universeWitness : Type uM) : Prop :=
+def CanonicalCovectorMarkerEdgeLaw (_universeWitness : Type uM) : Prop :=
   ∀ (M : Type uM) [AddCommGroup M] [Module K M] [FiniteDimensional K M],
     ∀ {k n : ℕ} {f : Grassmannian K M k → ℝ}
       (data : CoherentLocalClassification (n := n) K M f)
-      (h2k : 2 ≤ k) (hkn : k + 2 ≤ n)
-      (huniform : ∃ s : RestrictionPolarity,
+      (_h2k : 2 ≤ k) (_hkn : k + 2 ≤ n)
+      (_huniform : ∃ s : RestrictionPolarity,
         ∀ W : Grassmannian K M n,
           data.toLocalClassification.localPolarity W = s)
       (r : Covector K M),
@@ -432,7 +432,7 @@ theorem canonicalCovectorMarker_propagates
   exact Eq.mp heq hW₀
 
 /-- The point-bearing lift-and-propagate law required by ambient gluing. -/
-def PointBearingMarkerGluingLaw (universeWitness : Type uM) : Prop :=
+def PointBearingMarkerGluingLaw (_universeWitness : Type uM) : Prop :=
   ∀ (M : Type uM) [AddCommGroup M] [Module K M] [FiniteDimensional K M],
     ∀ {k n : ℕ} {f : Grassmannian K M k → ℝ}
       (data : CoherentLocalClassification (n := n) K M f),
@@ -444,7 +444,7 @@ def PointBearingMarkerGluingLaw (universeWitness : Type uM) : Prop :=
 
 /-- The covector-bearing lift-and-propagate law required after ruling out
 point markers. -/
-def CovectorBearingMarkerGluingLaw (universeWitness : Type uM) : Prop :=
+def CovectorBearingMarkerGluingLaw (_universeWitness : Type uM) : Prop :=
   ∀ (M : Type uM) [AddCommGroup M] [Module K M] [FiniteDimensional K M],
     ∀ {k n : ℕ} {f : Grassmannian K M k → ℝ}
       (data : CoherentLocalClassification (n := n) K M f),
@@ -458,7 +458,7 @@ def CovectorBearingMarkerGluingLaw (universeWitness : Type uM) : Prop :=
 /-- Once a single ambient point and sign match every containing container,
 the remaining task is constructor identification on containers not containing
 the point and, in the mixed case, covector reconstruction. -/
-def PropagatedPointReconstructionLaw (universeWitness : Type uM) : Prop :=
+def PropagatedPointReconstructionLaw (_universeWitness : Type uM) : Prop :=
   ∀ (M : Type uM) [AddCommGroup M] [Module K M] [FiniteDimensional K M],
     ∀ {k n : ℕ} {f : Grassmannian K M k → ℝ}
       (data : CoherentLocalClassification (n := n) K M f),
@@ -473,7 +473,7 @@ def PropagatedPointReconstructionLaw (universeWitness : Type uM) : Prop :=
 /-- Once an ambient covector matches every nonvanishing container, the
 remaining task is constructor identification on vanishing containers and the
 possible mixed point term. -/
-def PropagatedCovectorReconstructionLaw (universeWitness : Type uM) : Prop :=
+def PropagatedCovectorReconstructionLaw (_universeWitness : Type uM) : Prop :=
   ∀ (M : Type uM) [AddCommGroup M] [Module K M] [FiniteDimensional K M],
     ∀ {k n : ℕ} {f : Grassmannian K M k → ℝ}
       (data : CoherentLocalClassification (n := n) K M f),
@@ -551,10 +551,10 @@ theorem ambientMarkerGluingLaw_of_point_and_covector
     · exact hasAmbientReconstruction_of_markers_none K data
         huniform hpnone hrnone
     · apply hcovector M data h2k hkn hnM huniform hpnone
-      push_neg at hrnone
+      push Not at hrnone
       exact hrnone
   · apply hpoint M data h2k hkn hnM huniform
-    push_neg at hpnone
+    push Not at hpnone
     exact hpnone
 
 end GrassmannDegreeOne

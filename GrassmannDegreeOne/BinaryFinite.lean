@@ -174,7 +174,11 @@ def ExplicitStep2 : Prop :=
 
 inductive CPlusCoeff
   | negHalf | zero | half | one
-  deriving DecidableEq, Fintype
+  deriving DecidableEq
+
+instance : Fintype CPlusCoeff where
+  elems := {.negHalf, .zero, .half, .one}
+  complete c := by cases c <;> simp
 
 def CPlusCoeff.value : CPlusCoeff → ℚ
   | .negHalf => -(1 / 2)

@@ -114,7 +114,7 @@ theorem exists_completeCoefficientAffineChart_uniform
     have hy := hzero y
     change chartColor (E₁ (b + L x)) = zeroColor at hx
     change chartColor (E₁ (b + L y)) = zeroColor at hy
-    simpa [t, E₀, map_add, add_comm] using hx.trans hy.symm
+    simpa only [t, E₀, LinearMap.comp_apply, map_add] using hx.trans hy.symm
   · intro α hα x y β γ
     obtain ⟨layerColor, hlayer⟩ := hnonzeroColor' α hα
     apply (planePaletteColor_eq_iff K R B chartCoefficient hchartPalette
@@ -122,7 +122,7 @@ theorem exists_completeCoefficientAffineChart_uniform
       (E₀ y + γ • t + α • u₁)).1
     have hx := hlayer x β
     have hy := hlayer y γ
-    simpa [E₀, t, map_add, map_smul] using hx.trans hy.symm
+    simpa only [E₀, t, LinearMap.comp_apply, map_add, map_smul] using hx.trans hy.symm
 
 /-- Backward-compatible ambient-specialized form. -/
 theorem exists_completeCoefficientAffineChart

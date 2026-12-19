@@ -132,6 +132,7 @@ theorem oneCount_le_one_of_line_zeroOne
   <;> rw [D.oneCount_eq, hc]
   <;> omega
 
+omit [Finite K] in
 /-- If the zero-one locus is the whole projective space, at most one ambient
 coefficient equals one. -/
 theorem atMostOne_one_of_top_locus
@@ -172,6 +173,7 @@ theorem atMostOne_one_of_top_locus
   have : ones.card = valueCount K V c L 1 := rfl
   omega
 
+omit [Finite K] in
 /-- Complete coefficient restriction in the top-locus case: the vector is
 zero everywhere or is the delta coefficient vector of one projective point. -/
 theorem top_locus_coefficient_classification
@@ -187,7 +189,7 @@ theorem top_locus_coefficient_classification
   by_cases hzero : ∀ p : Point K V, c p = 0
   · exact Or.inl hzero
   · right
-    push_neg at hzero
+    push Not at hzero
     obtain ⟨p, hp⟩ := hzero
     have hp1 : c p = 1 := (hall p).resolve_left hp
     refine ⟨p, hp1, ?_⟩

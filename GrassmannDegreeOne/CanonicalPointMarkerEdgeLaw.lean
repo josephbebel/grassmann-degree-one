@@ -93,15 +93,21 @@ private theorem canonicalPointMarkerMatches_of_adjacent
         exists_canonicalPointMarker_of_restrictedTrivialForm_eq_some
           K (rightIntersection K M W.1 W'.1)
             (data.trivialization W'.1).form sign q (by
-              simpa [R, AdjacentRestrictionPresentations.ofRestrictionTable]
+              simpa [R, AdjacentRestrictionPresentations.ofRestrictionTable,
+                CoherentLocalClassification.toLocalClassification]
                 using hraw')
       have hamb : p = Restriction.includePoint W'.1.1 p' := by
         calc
           p = Restriction.includePoint W.1.1
+              (containedPoint K M W.1.1 p W.2) :=
+            (include_containedPoint K M W.1.1 p W.2).symm
+          _ = Restriction.includePoint W.1.1
               (Restriction.includePoint (leftIntersection K M W.1 W'.1)
                 (containedPoint K W.1.1 (leftIntersection K M W.1 W'.1)
                   (containedPoint K M W.1.1 p W.2) hpI)) := by
-                rw [include_containedPoint, include_containedPoint]
+            rw [include_containedPoint K W.1.1
+              (leftIntersection K M W.1 W'.1)
+              (containedPoint K M W.1.1 p W.2) hpI]
           _ = Restriction.includePoint W.1.1
               (Restriction.includePoint (leftIntersection K M W.1 W'.1)
                 (pullPoint e q)) := by rw [hq]
@@ -109,14 +115,15 @@ private theorem canonicalPointMarkerMatches_of_adjacent
               (Restriction.includePoint (rightIntersection K M W.1 W'.1) q) :=
                 includePoint_pullPoint_intersectionLinearEquiv K W.1 W'.1 q
           _ = Restriction.includePoint W'.1.1 p' := by
-                rw [hq', include_containedPoint]
+                rw [hq', include_containedPoint K W'.1.1
+                  (rightIntersection K M W.1 W'.1) p' hp']
       have hpEq : containedPoint K M W'.1.1 p W'.2 = p' := by
         apply Projectivization.map_injective W'.1.1.subtype
           W'.1.1.injective_subtype
         change Restriction.includePoint W'.1.1
             (containedPoint K M W'.1.1 p W'.2) =
           Restriction.includePoint W'.1.1 p'
-        rw [include_containedPoint]
+        rw [include_containedPoint K M W'.1.1 p W'.2]
         exact hamb
       unfold CanonicalPointMarkerMatches
       change TrivialForm.canonicalPointMarker K W'.1.1

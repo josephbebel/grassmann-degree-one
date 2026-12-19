@@ -45,7 +45,7 @@ noncomputable def projectiveLineChart (x y : V)
   let e : (K × K) ≃ₗ[K] LinearMap.range (projectivePairMap K x y) :=
     LinearEquiv.ofInjective (projectivePairMap K x y) hxy
   exact (OnePoint.equivProjectivization K).trans
-    ((projectivizationLinearEquiv K e).trans
+    ((projectivizationLinearEquiv K ((LinearEquiv.finTwoArrow K K).trans e)).trans
       (Restriction.pointEquivContained
         (projectiveLineOfPair K x y hxy).1))
 
@@ -68,7 +68,9 @@ theorem projectiveLineChart_infinity (x y : V)
     projectivizationLinearEquiv, Restriction.pointEquivContained,
     Restriction.includePoint]
   apply (Projectivization.mk_eq_mk_iff' K _ _ _ _).2
-  exact ⟨1, by simp [projectivePairMap]⟩
+  refine ⟨1, ?_⟩
+  change (1 : K) • x = projectivePairMap K x y (1, 0)
+  simp [projectivePairMap]
 
 omit [Finite K] in
 @[simp]
@@ -89,7 +91,9 @@ theorem projectiveLineChart_coe (x y : V)
     projectivizationLinearEquiv, Restriction.pointEquivContained,
     Restriction.includePoint]
   apply (Projectivization.mk_eq_mk_iff' K _ _ _ _).2
-  exact ⟨1, by simp [projectivePairMap]⟩
+  refine ⟨1, ?_⟩
+  change (1 : K) • (a • x + y) = projectivePairMap K x y (a, 1)
+  simp [projectivePairMap]
 
 omit [Finite K] in
 /-- Decompose an ambient incidence sum on the line into its point at infinity

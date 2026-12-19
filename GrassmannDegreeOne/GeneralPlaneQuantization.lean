@@ -1,6 +1,6 @@
 import GrassmannDegreeOne.ProjectiveRamsey
 import GrassmannDegreeOne.Restriction
-import Mathlib.Data.Finite.Set
+import Mathlib.Basic.Finite.Set
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
@@ -36,6 +36,7 @@ def IsCoefficientExpansion [Fintype (Point K U)] {k : ℕ}
     (g : Grassmannian K U k → ℝ) (c : Point K U → ℝ) : Prop :=
   ∀ L, g L = ∑ p, c p * pointIndicator K U p L
 
+omit [Finite K] in
 /-- Restriction preserves a specified coefficient vector, not merely the
 existence of some degree-one expansion.  This witness-preserving form is what
 allows plane uniqueness to quantize the original ambient coefficients. -/
@@ -149,7 +150,7 @@ private theorem sum_prop_indicator_eq_card_subtype
 /-- A projective line contains exactly `q+1` projective points.  This is the
 one design law that follows immediately by identifying its contained ambient
 points with the projectivization of its underlying two-dimensional space. -/
-theorem pointsOnLine (D : ProjectivePlaneDesignLaws K U)
+theorem pointsOnLine (_D : ProjectivePlaneDesignLaws K U)
     (L : Grassmannian K U 2) :
     (∑ p : Point K U, planeIncidenceValue K U p L) =
       (Nat.card K : ℝ) + 1 := by
@@ -190,7 +191,7 @@ theorem point_inverse_matrix (D : ProjectivePlaneDesignLaws K U)
     _ = if p = q then 1 else 0 := by
       by_cases hpq : p = q
       · subst q
-        rw [if_pos rfl, D.linesThroughPoint]
+        rw [ite_eq_left rfl, D.linesThroughPoint]
         have hsq : (∑ L : Grassmannian K U 2,
             planeIncidenceValue K U p L * planeIncidenceValue K U p L) =
               (∑ L : Grassmannian K U 2,
@@ -201,10 +202,10 @@ theorem point_inverse_matrix (D : ProjectivePlaneDesignLaws K U)
           split <;> norm_num
         rw [hsq, D.linesThroughPoint]
         field_simp [hq, hq1]
-        <;> ring
-      · rw [if_neg hpq, D.linesThroughPoint, D.lineThroughPair p q hpq]
+        ; ring
+      · rw [ite_eq_right hpq, D.linesThroughPoint, D.lineThroughPair p q hpq]
         field_simp [hq, hq1]
-        <;> ring
+        ; ring
 
 /-- Dually, the same weights give a right inverse indexed by lines. -/
 theorem line_inverse_matrix (D : ProjectivePlaneDesignLaws K U)
@@ -234,7 +235,7 @@ theorem line_inverse_matrix (D : ProjectivePlaneDesignLaws K U)
     _ = if L = M then 1 else 0 := by
       by_cases hLM : L = M
       · subst M
-        rw [if_pos rfl, D.pointsOnLine]
+        rw [ite_eq_left rfl, D.pointsOnLine]
         have hsq : (∑ p : Point K U,
             planeIncidenceValue K U p L * planeIncidenceValue K U p L) =
               (∑ p : Point K U, planeIncidenceValue K U p L) := by
@@ -244,14 +245,14 @@ theorem line_inverse_matrix (D : ProjectivePlaneDesignLaws K U)
           split <;> norm_num
         rw [hsq, D.pointsOnLine]
         field_simp [hq, hq1]
-        <;> ring
-      · rw [if_neg hLM, D.pointsOnLine, D.pointOnPair L M hLM]
+        ; ring
+      · rw [ite_eq_right hLM, D.pointsOnLine, D.pointOnPair L M hLM]
         field_simp [hq, hq1]
-        <;> ring
+        ; ring
 
 /-- Explicit coefficients obtained by applying the inverse incidence
 matrix to a function on projective lines. -/
-noncomputable def inverseCoefficient (D : ProjectivePlaneDesignLaws K U)
+noncomputable def inverseCoefficient (_D : ProjectivePlaneDesignLaws K U)
     (g : Grassmannian K U 2 → ℝ) (p : Point K U) : ℝ :=
   ∑ L, planeInverseWeight K U p L * g L
 
@@ -342,11 +343,13 @@ noncomputable def coefficient (B : PlaneIncidenceBasis K U)
     (g : Grassmannian K U 2 → ℝ) : Point K U → ℝ :=
   Classical.choose (B.existsExpansion g)
 
+omit [Finite K] in
 theorem coefficient_expansion (B : PlaneIncidenceBasis K U)
     (g : Grassmannian K U 2 → ℝ) :
     IsCoefficientExpansion K U g (coefficient K U B g) :=
   Classical.choose_spec (B.existsExpansion g)
 
+omit [Finite K] in
 /-- Any other expansion has the canonical coefficient vector. -/
 theorem eq_coefficient (B : PlaneIncidenceBasis K U)
     (g : Grassmannian K U 2 → ℝ) (c : Point K U → ℝ)
@@ -367,6 +370,7 @@ noncomputable def encodeBooleanPlaneFunction
     (g : Grassmannian K U 2 → ℝ) : Grassmannian K U 2 → Bool :=
   fun L => decide (g L = 1)
 
+omit [Finite K] in
 theorem realBooleanPlaneValue_encode
     (g : Grassmannian K U 2 → ℝ)
     (hg : IsBoolean K U g) :
@@ -384,7 +388,7 @@ abbrev PlanePaletteEntry :=
 
 /-- The finite set of all canonical coefficients occurring among Boolean
 functions on one projective plane. -/
-def PlaneCoefficientPalette (B : PlaneIncidenceBasis K U) : Set ℝ :=
+noncomputable def PlaneCoefficientPalette (B : PlaneIncidenceBasis K U) : Set ℝ :=
   Set.range fun e : PlanePaletteEntry K U =>
     PlaneIncidenceBasis.coefficient K U B
       (realBooleanPlaneValue K U e.1) e.2
@@ -400,6 +404,7 @@ noncomputable local instance planeCoefficientPaletteFinite
       rintro ⟨x, e, rfl⟩
       exact ⟨e, rfl⟩)
 
+omit [Finite K] in
 /-- Plane coefficient uniqueness gives the quantization statement used by
 the later ambient restriction argument. -/
 theorem coefficient_mem_planeCoefficientPalette
@@ -420,6 +425,7 @@ theorem coefficient_mem_planeCoefficientPalette
   refine ⟨(b, p), ?_⟩
   exact (congrFun heq p).symm
 
+omit [Finite K] in
 /-- Applying the plane result to an ambient restriction quantizes the
 original coefficient attached to every point of that plane. -/
 theorem ambientCoefficient_mem_planeCoefficientPalette
@@ -448,6 +454,7 @@ noncomputable def planePaletteColor {ι : Type*}
   fun i => (Finite.equivFin (PlaneCoefficientPalette K U B)
     ⟨c i, hc i⟩).castSucc
 
+omit [Finite K] in
 /-- The palette encoding loses no coefficient information. -/
 theorem planePaletteColor_eq_iff {ι : Type*}
     (B : PlaneIncidenceBasis K U) (c : ι → ℝ)
@@ -469,6 +476,7 @@ theorem planePaletteColor_eq_iff {ι : Type*}
     exact congrArg Fin.castSucc (congrArg
       (Finite.equivFin (PlaneCoefficientPalette K U B)) (Subtype.ext h))
 
+omit [Finite K] in
 /-- The exact finite-color consequence consumed by the homogeneous-reference
 subspace step: projective Ramsey makes any palette-valued coefficient function
 constant on all points of a sufficiently large `m`-subspace. -/
@@ -476,7 +484,7 @@ theorem exists_coefficientMonochromaticSubspace
     (hRamsey : ProjectiveRamsey.Statement K)
     (B : PlaneIncidenceBasis K U) (m : ℕ) :
     ∃ n : ℕ, ∀ (c : Point K (Fin n → K) → ℝ)
-      (hc : ∀ p, c p ∈ PlaneCoefficientPalette K U B),
+      (_hc : ∀ p, c p ∈ PlaneCoefficientPalette K U B),
       ∃ W : Submodule K (Fin n → K), Module.finrank K W = m ∧
         ∀ p q : Point K (Fin n → K),
           p.submodule ≤ W → q.submodule ≤ W → c p = c q := by

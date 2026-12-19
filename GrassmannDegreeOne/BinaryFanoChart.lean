@@ -118,6 +118,9 @@ def fanoDotLinear (y : FanoSpace) : FanoSpace →ₗ[FanoField] FanoField where
   map_smul' a x := by
     simp [fanoDot, mul_assoc, Finset.mul_sum]
 
+@[simp] theorem fanoDotLinear_apply (x y : FanoSpace) :
+    fanoDotLinear y x = fanoDot x y := rfl
+
 private theorem fanoVector_has_one : ∀ r, ∃ i, fanoVector r i = 1 := by
   decide +kernel
 
@@ -165,7 +168,8 @@ theorem coordinateFanoLine_injective : Function.Injective coordinateFanoLine := 
   apply hp
   have hmem : fanoVector p ∈ (coordinateFanoLine r).1 ↔
       fanoVector p ∈ (coordinateFanoLine s).1 := by rw [hrs]
-  simpa [coordinateFanoLine, fanoDotLinear, LinearMap.mem_ker] using hmem
+  apply propext
+  simpa only [coordinateFanoLine, LinearMap.mem_ker, fanoDotLinear_apply] using hmem
 
 /-- Every linear functional on binary triples is dot product with its vector
 of values on the standard coordinate vectors. -/
@@ -245,7 +249,7 @@ theorem coordinate_fano_incidence_mk (p : FanoPoint) (r : FanoLine) :
   change FanoField ∙ fanoVector p ≤
       LinearMap.ker (fanoDotLinear (fanoVector r)) ↔ _
   rw [Submodule.span_le]
-  simp [fanoDotLinear, fanoDot_eq_zero_iff_incident]
+  simp [fanoDot_eq_zero_iff_incident]
 
 /-- Complete incidence-preserving chart for the coordinate Fano plane. -/
 theorem coordinate_fano_incidence (p : CoordinateFanoPoint)

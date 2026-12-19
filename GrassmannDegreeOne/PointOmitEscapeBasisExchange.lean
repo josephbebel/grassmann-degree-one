@@ -18,7 +18,7 @@ variable (K : Type*) [Field K]
 theorem exists_grassmannian_point_mem_point_not_mem_not_le_kernel
     {M : Type*} [AddCommGroup M] [Module K M] [FiniteDimensional K M]
     {k : ℕ} (p q : Point K M) (r : Covector K M)
-    (hpq : p ≠ q) (hpr : Incident K M p r)
+    (hpq : p ≠ q) (_hpr : Incident K M p r)
     (hqr : ¬Incident K M q r)
     (h2k : 2 ≤ k) (hkM : k + 1 ≤ Module.finrank K M) :
     ∃ W : Grassmannian K M k,

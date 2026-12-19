@@ -325,6 +325,7 @@ theorem dotForm_isRefl (n : ℕ) : (dotForm 𝔽 n).IsRefl :=
 
 theorem dotForm_nondegenerate (n : ℕ) : (dotForm 𝔽 n).Nondegenerate := by
   classical
+  refine (dotForm_isRefl 𝔽 n).nondegenerate_iff_separatingLeft.mpr ?_
   intro x hx
   funext i
   simpa [dotForm] using hx (Pi.single i 1)

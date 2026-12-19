@@ -21,6 +21,7 @@ open ProjectivePlaneGeometry
 variable (K : Type*) [Field K] [Finite K]
 variable (V : Type*) [AddCommGroup V] [Module K V]
 
+omit [Finite K] in
 /-- A line-closed zero-one locus is the projectivization of a linear
 submodule. -/
 theorem lineClosedRealizationPrinciple :
@@ -52,12 +53,10 @@ theorem lineClosedRealizationPrinciple :
           change v + w ∈ p.submodule ⊔ q.submodule
           apply (p.submodule ⊔ q.submodule).add_mem
           · have hvp : v ∈ p.submodule := by
-              simpa [p, Projectivization.submodule_mk] using
-                Submodule.mem_span_singleton_self v
+              simp [p, Projectivization.submodule_mk]
             exact (le_sup_left : p.submodule ≤ p.submodule ⊔ q.submodule) hvp
           · have hwq : w ∈ q.submodule := by
-              simpa [q, Projectivization.submodule_mk] using
-                Submodule.mem_span_singleton_self w
+              simp [q, Projectivization.submodule_mk]
             exact (le_sup_right : q.submodule ≤ p.submodule ⊔ q.submodule) hwq }
   refine ⟨Projectivization.Subspace.submodule P, ?_⟩
   intro p
@@ -69,6 +68,7 @@ theorem lineClosedRealizationPrinciple :
   rw [Projectivization.Subspace.submodule.symm_apply_apply]
   rfl
 
+omit [Finite K] in
 /-- A submodule meeting every projective line has codimension at most one. -/
 theorem lineMeetingCodimensionPrinciple [FiniteDimensional K V] :
     LineMeetingCodimensionPrinciple K V := by

@@ -39,7 +39,7 @@ theorem fourValue_lineMultiplicity
       have hb : b = 0 := by omega
       subst a
       subst b
-      simp only [Nat.mul_zero, zero_add, add_zero] at hsum
+      simp only [Nat.mul_zero, zero_add] at hsum
       have hc : c = 0 := by
         exact (Nat.mul_eq_zero.mp hsum).resolve_left (by omega)
       left
@@ -59,7 +59,7 @@ theorem fourValue_lineMultiplicity
       have hb : b = 0 := by omega
       subst a
       subst b
-      simp only [Nat.mul_zero, zero_add, add_zero] at hsum
+      simp only [Nat.mul_zero, zero_add] at hsum
       have hc : c = 1 := by
         exact Nat.eq_of_mul_eq_mul_left (by omega) hsum
       right; left

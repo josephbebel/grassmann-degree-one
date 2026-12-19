@@ -124,7 +124,6 @@ theorem clearedSumIdentity_of_decomposition {q r : ℕ} (hq : 0 < q)
         (q : ℚ) * ((q + 1 : ℕ) : ℚ) * (n : ℚ) := by
     rw [h]
     field_simp [hq0, hq10]
-    <;> ring
   exact_mod_cast hcleared
 
 /-- A Boolean rational sum of values from the two palettes forces the

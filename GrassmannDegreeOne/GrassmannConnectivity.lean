@@ -3,6 +3,8 @@ import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 import Mathlib.Combinatorics.SimpleGraph.Maps
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 
+set_option linter.style.haveILetI false
+
 /-!
 # Connectivity infrastructure for Grassmann graphs
 
@@ -28,15 +30,16 @@ def Adjacent {k : ℕ} (W W' : Grassmannian 𝔽 V k) : Prop :=
     Module.finrank 𝔽 ((W.val) ⊓ (W'.val) : Submodule 𝔽 V) + 1 = k
 
 theorem adjacent_symm {k : ℕ} :
-    Symmetric (Adjacent 𝔽 V (k := k)) := by
+    Std.Symm (Adjacent 𝔽 V (k := k)) := by
+  refine ⟨?_⟩
   intro W W' h
   refine ⟨h.1.symm, ?_⟩
   rw [inf_comm (W'.val) (W.val)]
   exact h.2
 
 theorem adjacent_irrefl {k : ℕ} :
-    Irreflexive (Adjacent 𝔽 V (k := k)) :=
-  fun W h => h.1 rfl
+    Std.Irrefl (Adjacent 𝔽 V (k := k)) :=
+  ⟨fun _ h => h.1 rfl⟩
 
 /-- The Grassmann graph on the `k`-dimensional subspaces of `V`. -/
 def graph (k : ℕ) : SimpleGraph (Grassmannian 𝔽 V k) where
@@ -351,7 +354,7 @@ def EverySubspaceHasPoint (k : ℕ) : Prop :=
 theorem everySubspaceHasPoint_of_pos {k : ℕ} (hk : 0 < k) :
     EverySubspaceHasPoint 𝔽 V k := by
   intro W
-  letI : Nontrivial W.1 := Module.nontrivial_of_finrank_pos (W.2 ▸ hk)
+  haveI : Nontrivial W.1 := Module.nontrivial_of_finrank_pos (W.2 ▸ hk)
   obtain ⟨w, hw⟩ := exists_ne (0 : W.1)
   refine ⟨Projectivization.mk 𝔽 (w : V) (Subtype.coe_injective.ne hw), ?_⟩
   rw [memSubspace, Projectivization.submodule_mk,
@@ -425,10 +428,10 @@ theorem graph_preconnected_finiteDimensional (k : ℕ) :
       [FiniteDimensional 𝔽 WSp],
       k ≤ Module.finrank 𝔽 WSp → (graph 𝔽 WSp k).Preconnected := by
   induction k using Nat.strong_induction_on with
-  | h k ih =>
+  | ind k ih =>
       intro WSp _ _ _ hkW
       rcases k with _ | k
-      · letI : Subsingleton (Grassmannian 𝔽 WSp 0) :=
+      · haveI : Subsingleton (Grassmannian 𝔽 WSp 0) :=
           ⟨fun A B => Subtype.ext <| by
             have hA : A.1 = ⊥ := Submodule.finrank_eq_zero.mp A.2
             have hB : B.1 = ⊥ := Submodule.finrank_eq_zero.mp B.2

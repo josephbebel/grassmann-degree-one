@@ -38,7 +38,7 @@ theorem normalizeFunctionalAt_eq_of_mk_eq_mk
     {E : Type*} [AddCommGroup E] [Module K E]
     (x : E) (r s : Module.Dual K E)
     (hr : r ≠ 0) (hs : s ≠ 0)
-    (hrx : r x ≠ 0) (hsx : s x ≠ 0)
+    (_hrx : r x ≠ 0) (hsx : s x ≠ 0)
     (hproj : Projectivization.mk K r hr =
       Projectivization.mk K s hs) :
     normalizeFunctionalAt K x r = normalizeFunctionalAt K x s := by
@@ -85,12 +85,14 @@ theorem normalizedFunctionals_agree_on_fixedPoint_intersection
         (fun hzero ↦ hsp (by
           have := LinearMap.congr_fun hzero
             (RestrictionTable.fixedPointLeftIntersectionRep K p W W')
-          simpa [LinearMap.dualMap_apply,
-            RestrictionTable.fixedPointLeftIntersectionRep,
-            RestrictionTable.fixedPointRightIntersectionRep,
-            RestrictionTable.intersectionLinearEquiv_fixedPointRep]
-            using this))) :
-    ∀ (x : M) (hxW : x ∈ W.1.1) (hxW' : x ∈ W'.1.1),
+          have hthis :
+              s ((RestrictionTable.intersectionLinearEquiv (𝔽 := K) (V := M)
+                W.1 W'.1)
+                (RestrictionTable.fixedPointLeftIntersectionRep K p W W')) = 0 := by
+            simpa [LinearMap.dualMap_apply] using this
+          rw [RestrictionTable.intersectionLinearEquiv_fixedPointRep K p W W'] at hthis
+          simpa [RestrictionTable.fixedPointRightIntersectionRep] using hthis))) :
+      ∀ (x : M) (hxW : x ∈ W.1.1) (hxW' : x ∈ W'.1.1),
       normalizeFunctionalAt K
           ⟨p.rep, W.2 (by
             rw [Projectivization.submodule_eq]
@@ -107,10 +109,11 @@ theorem normalizedFunctionals_agree_on_fixedPoint_intersection
   let z := RestrictionTable.fixedPointLeftIntersectionRep K p W W'
   have hφz : φ z ≠ 0 := by simpa [φ, z, LinearMap.dualMap_apply,
     RestrictionTable.fixedPointLeftIntersectionRep] using hrp
-  have hψz : ψ z ≠ 0 := by simpa [ψ, z, LinearMap.dualMap_apply,
-    RestrictionTable.fixedPointLeftIntersectionRep,
-    RestrictionTable.fixedPointRightIntersectionRep,
-    RestrictionTable.intersectionLinearEquiv_fixedPointRep] using hsp
+  have hψz : ψ z ≠ 0 := by
+    change s ((RestrictionTable.intersectionLinearEquiv (𝔽 := K) (V := M)
+      W.1 W'.1) z) ≠ 0
+    rw [RestrictionTable.intersectionLinearEquiv_fixedPointRep K p W W']
+    exact hsp
   have hnorm := normalizeFunctionalAt_eq_of_mk_eq_mk K z φ ψ
     (fun h ↦ hφz (by rw [h]; rfl)) (fun h ↦ hψz (by rw [h]; rfl))
     hφz hψz hproj
@@ -120,13 +123,14 @@ theorem normalizedFunctionals_agree_on_fixedPoint_intersection
   simpa [φ, ψ, z, normalizeFunctionalAt, LinearMap.dualMap_apply,
     RestrictionTable.fixedPointLeftIntersectionRep,
     RestrictionTable.fixedPointRightIntersectionRep,
-    RestrictionTable.intersectionLinearEquiv_fixedPointRep] using hv
+    RestrictionTable.intersectionLinearEquiv_fixedPointRep,
+    RestrictionTable.intersectionLinearEquiv] using hv
 
 /-- Residual mixed-constructor gluing problem after point propagation.  It
 only asks for reconstruction on containers containing the propagated point;
 the theorem below upgrades this automatically to all containers. -/
 def FixedPointPointMarkerConstructorGluingLaw
-    (universeWitness : Type uM) : Prop :=
+    (_universeWitness : Type uM) : Prop :=
   ∀ (M : Type uM) [AddCommGroup M] [Module K M] [FiniteDimensional K M],
     ∀ {k n : ℕ} {f : Grassmannian K M k → ℝ}
       (data : CoherentLocalClassification (n := n) K M f),
@@ -181,7 +185,7 @@ theorem hasAmbientReconstruction_of_fixedPoint_reconstruction
       (Submodule.comapSubtypeEquivOfLe hXU).finrank_eq.trans Xₘ.2⟩
   have hincludeU : Restriction.includeGrassmannian U Y = Xₘ := by
     apply Subtype.ext
-    simpa [Y, Restriction.includeGrassmannian,
+    simp [Y, Restriction.includeGrassmannian,
       Submodule.map_comap_subtype, inf_of_le_right hXU]
   have hlocalW := congrFun (data.trivialization W).realizes X
   have hlocalU := congrFun (data.trivialization Uₙ).realizes Y
@@ -287,7 +291,7 @@ private theorem covectorMarker_nonzero_at_fixedPoint
         (Projectivization.mk K (fixedPointRep K p W) hrepne) =
       Restriction.includePoint W.1.1
         (RestrictionTable.containedPoint K M W.1.1 p W.2)
-    rw [RestrictionTable.include_containedPoint]
+    rw [RestrictionTable.include_containedPoint K M W.1.1 p W.2]
     change Projectivization.mk K p.rep _ = p
     exact p.mk_rep
   unfold CanonicalPointMarkerMatches at hpoint
@@ -337,7 +341,8 @@ private theorem fixedPoint_covectorMarker_eq_none_or_all_some
             (hall W') s hW'
           rcases compat hWW' with hzero | ⟨a, ha⟩
           · exact False.elim (hs (by
-              simpa [RestrictionTable.canonicalCovectorFunctional, hW'] using
+              simpa [RestrictionTable.canonicalCovectorFunctional,
+                fixedPointRep, hW'] using
                 (hzero p.rep (fixedPointRep K p W).2
                   (fixedPointRep K p W').2).2))
           · have hp := ha p.rep (fixedPointRep K p W).2
@@ -347,7 +352,7 @@ private theorem fixedPoint_covectorMarker_eq_none_or_all_some
               change s.rep (fixedPointRep K p W') = 0
               simpa only [fixedPointRep] using hp))
     · intro hW'
-      have hs := (GrassmannGraph.adjacent_symm K M hWW')
+      have hs := (GrassmannGraph.adjacent_symm K M).symm W.1 W'.1 hWW'
       exact (by
         -- Apply the already proved direction with the endpoints reversed.
         cases hW : data.covectorMarker W.1 with
@@ -357,7 +362,8 @@ private theorem fixedPoint_covectorMarker_eq_none_or_all_some
               (hall W) s hW
             rcases compat hs with hzero | ⟨a, ha⟩
             · exact False.elim (hsne (by
-                simpa [RestrictionTable.canonicalCovectorFunctional, hW] using
+                simpa [RestrictionTable.canonicalCovectorFunctional,
+                  fixedPointRep, hW] using
                   (hzero p.rep (fixedPointRep K p W').2
                     (fixedPointRep K p W).2).2))
             · have hp := ha p.rep (fixedPointRep K p W').2
@@ -445,7 +451,8 @@ theorem fixedPointPointMarkerConstructorGluingLaw
         K data h2k hkn huniform
       rcases compat hWW' with hzero | ⟨a, ha⟩
       · exact False.elim ((hsp W) (by
-          simpa [RestrictionTable.canonicalCovectorFunctional, hs W] using
+          simpa [RestrictionTable.canonicalCovectorFunctional,
+            fixedPointRep, hs W] using
             (hzero p.rep (fixedPointRep K p W).2
               (fixedPointRep K p W').2).1))
       · have hx := ha x hxW hxW'

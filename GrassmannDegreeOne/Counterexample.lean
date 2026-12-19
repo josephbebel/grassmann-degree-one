@@ -251,13 +251,15 @@ theorem IntrinsicLineSumBridge :
   have hmem (p : Point F3 Vec) :
       p.submodule ≤ (lineOfBasis u v h).1 ↔ p ∈ S :=
     mem_line_iff_mem_image u v h p
-  simp only [intrinsicValue, pointIndicator, memSubspace, mul_ite, mul_one, mul_zero]
-  simp_rw [hmem]
-  rw [← Finset.sum_filter]
-  have hfilter : Finset.univ.filter (fun p : Point F3 Vec ↦ p ∈ S) = S := by
-    ext p
-    simp [S]
-  rw [hfilter]
+  have hsum : intrinsicValue (lineOfBasis u v h) = ∑ p ∈ S, projectiveCoefficientReal p := by
+    have hfilter : Finset.univ.filter (fun p : Point F3 Vec ↦ p ∈ S) = S := by
+      ext p
+      simp
+    rw [intrinsicValue, ← hfilter, Finset.sum_filter]
+    apply Finset.sum_congr rfl
+    intro p _
+    by_cases hp : p ∈ S <;> simp [pointIndicator, memSubspace, hmem, hp]
+  rw [hsum]
   rw [Finset.sum_image (linePoint_injective u v h).injOn]
   simp only [Fin.sum_univ_four]
   simp [linePoint, lineVector_zero, lineVector_one, lineVector_two, lineVector_three,

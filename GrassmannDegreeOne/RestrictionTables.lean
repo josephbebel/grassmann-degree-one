@@ -463,7 +463,9 @@ theorem restrictedTrivialForm_restrictsTo (U : Submodule 𝔽 V) {k : ℕ}
       by_cases hr : U ≤ r.submodule.dualCoannihilator
       · have hbase := restrictsTo_pointHyperplane_of_covector_le
           𝔽 V U (k := k) p r hpr hr
-        simpa [restrictedTrivialForm, hr] using hbase.complement
+        simpa [restrictedTrivialForm, hr] using
+          restrictsTo_pointHyperplaneComplement_of_covector_le
+            𝔽 V U (k := k) p r hpr hbase
       · let hrs : U.subtype.dualMap r.rep ≠ 0 := by
           intro hzero
           apply hr
@@ -481,13 +483,15 @@ theorem restrictedTrivialForm_restrictsTo (U : Submodule 𝔽 V) {k : ℕ}
               𝔽 V U p r hp hrs).1 h)
           have hbase := restrictsTo_pointHyperplane 𝔽 V U p r hpr q s hqs
             (restrictsTo_point_of_mem 𝔽 V U (k := k) p hp) hs
-          simpa [restrictedTrivialForm, hr, hrs, hp, q, s] using
-            hbase.complement
+          have hbase' := restrictsTo_pointHyperplaneComplement
+            𝔽 V U p r hpr q s hqs hbase
+          simpa [restrictedTrivialForm, hr, hrs, hp, q, s] using hbase'
         · have hbase := restrictsTo_pointHyperplane_of_point_zero
             𝔽 V U p r hpr s
             (restrictsTo_point_of_not_mem 𝔽 V U (k := k) p hp) hs
-          simpa [restrictedTrivialForm, hr, hrs, hp, s] using
-            hbase.complement
+          have hbase' := restrictsTo_pointHyperplaneComplement_of_point_zero
+            𝔽 V U p r hpr s hbase
+          simpa [restrictedTrivialForm, hr, hrs, hp, s] using hbase'
 
 /-- Restriction preserves the positive/negative class in every degeneration
 branch of the table. -/

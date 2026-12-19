@@ -49,7 +49,7 @@ inductive ContainerType where
 are positive.  The local dichotomy supplies the negative case. -/
 noncomputable def containerType {k : ℕ} (c : Point K V → A)
     (CPlus CMinus : A → Prop)
-    (D : TwoClassContainerData K V c CPlus CMinus (k := k))
+    (_D : TwoClassContainerData K V c CPlus CMinus (k := k))
     (W : Grassmannian K V k) : ContainerType := by
   classical
   exact if ContainerAll K V c CPlus W then .plus else .minus

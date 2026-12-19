@@ -57,6 +57,7 @@ structure LineCertificateFamily [Fintype (Point K V)]
     (c : Point K V → ℚ) where
   certificate : ∀ L : Grassmannian K V 2, LineCertificate K V c L
 
+omit [Finite K] in
 /-- The six patterns give the required one-or-full intersection dichotomy
 on every line. -/
 theorem zeroOneCount_one_or_full [Fintype (Point K V)]
@@ -123,6 +124,7 @@ theorem isLineClosed_of_lineCounts [Fintype (Point K V)]
   have hrMarked : rL ∈ marked := by simp [hmarkedUniv]
   simpa [marked, rL] using hrMarked
 
+omit [Finite K] in
 /-- The zero-one locus meets every projective line. -/
 theorem everyLine_meets_zeroOne [Fintype (Point K V)]
     (c : Point K V → ℚ)
@@ -181,6 +183,7 @@ theorem exists_zeroOne_subspace_codim_le_one
   obtain ⟨p, hpL, hpZ⟩ := everyLine_meets_zeroOne K V c hcounts L
   exact ⟨p, hpL, (hS p).mp hpZ⟩
 
+omit [Finite K] in
 /-- The codimension bound has exactly the expected two numerical cases. -/
 theorem zero_or_one_codimension [FiniteDimensional K V]
     (S : Submodule K V)

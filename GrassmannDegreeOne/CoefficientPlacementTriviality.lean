@@ -189,12 +189,12 @@ theorem positive_pointwise_classification_isTrivial
       apply uniform_outside_expansion K V hK c r
       constructor
       · intro p hp
-        exact huniform.1 p (by simpa [Incident, hr] using hp)
+        exact huniform.1 p (by simpa [memSubspace, Incident, hr] using hp)
       · intro p hp
-        exact huniform.2 p (by simpa [Incident, hr] using hp)
+        exact huniform.2 p (by simpa [memSubspace, Incident, hr] using hp)
     · obtain ⟨r, hr⟩ := exists_covector_kernel_eq K V S hcodim
       have hp₀r : ¬Incident K V p₀ r := by
-        simpa [Incident, hr] using hp₀S
+        simpa [memSubspace, Incident, hr] using hp₀S
       refine ⟨.pointHyperplaneComplement p₀ r hp₀r,
         funext fun W => ?_⟩
       rw [hexp W]
@@ -202,9 +202,9 @@ theorem positive_pointwise_classification_isTrivial
         1 - pointIndicator K V p₀ W - hyperplaneIndicator K V r W
       apply exceptional_outside_expansion K V hK c r p₀ hp₀r hp₀
       · intro p hp
-        exact hin p (by simpa [Incident, hr] using hp)
+        exact hin p (by simpa [memSubspace, Incident, hr] using hp)
       · intro p hp hpne
-        exact hout p (by simpa [Incident, hr] using hp) hpne
+        exact hout p (by simpa [memSubspace, Incident, hr] using hp) hpne
 
 /-- Reflecting rational coefficients gives the point expansion of the
 Boolean complement.  The constant term works because every projective line

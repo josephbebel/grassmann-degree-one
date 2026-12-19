@@ -129,8 +129,11 @@ theorem transportFunction_isTrivial_iff (e : M ≃ₗ[K] N) {k : ℕ}
   · rintro ⟨t, rfl⟩
     refine ⟨RestrictionTable.pullTrivialForm e.symm t, ?_⟩
     funext Y
-    simpa [transportFunction, grassmannianEquiv] using
-      (RestrictionTable.eval_pullTrivialForm e.symm t Y).symm
+    change TrivialForm.eval (𝔽 := K) (V := M) t
+        (RestrictionTable.linearEquivGrassmannian e.symm Y) =
+      TrivialForm.eval (𝔽 := K) (V := N)
+        (RestrictionTable.pullTrivialForm e.symm t) Y
+    exact (RestrictionTable.eval_pullTrivialForm e.symm t Y).symm
 
 /-- DOT is invariant under a linear equivalence of ambient spaces. -/
 theorem isDOT_iff [Fintype (Point K M)] [Fintype (Point K N)]

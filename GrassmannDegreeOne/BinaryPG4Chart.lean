@@ -112,10 +112,15 @@ theorem binaryDotForm_isRefl : binaryDotForm.IsRefl := by
   simpa [binaryDotForm, dotProduct_comm] using hvw
 
 theorem binaryDotForm_nondegenerate : binaryDotForm.Nondegenerate := by
-  intro v hv
-  apply dotProduct_eq_zero v
-  intro w
-  simpa [binaryDotForm] using hv w
+  constructor
+  · intro v hv
+    apply dotProduct_eq_zero v
+    intro w
+    simpa [binaryDotForm] using hv w
+  · intro v hv
+    apply dotProduct_eq_zero v
+    intro w
+    simpa [binaryDotForm, dotProduct_comm] using hv w
 
 def planeAnnihilator (H : Plane4) : Submodule (ZMod 2) V4 :=
   binaryDotForm.orthogonal H.1
@@ -123,8 +128,7 @@ def planeAnnihilator (H : Plane4) : Submodule (ZMod 2) V4 :=
 theorem planeAnnihilator_finrank (H : Plane4) :
     Module.finrank (ZMod 2) (planeAnnihilator H) = 1 := by
   unfold planeAnnihilator
-  rw [LinearMap.BilinForm.finrank_orthogonal binaryDotForm_nondegenerate
-    binaryDotForm_isRefl]
+  rw [LinearMap.BilinForm.finrank_orthogonal binaryDotForm_nondegenerate]
   rw [H.2]
   norm_num [V4]
 
@@ -260,8 +264,7 @@ theorem planeNormalIndex_surjective : Function.Surjective planeNormalIndex := by
   have hW : Module.finrank (ZMod 2) W = 1 := by
     exact finrank_span_singleton v.2
   have hHfin : Module.finrank (ZMod 2) (binaryDotForm.orthogonal W) = 3 := by
-    rw [LinearMap.BilinForm.finrank_orthogonal binaryDotForm_nondegenerate
-      binaryDotForm_isRefl, hW]
+    rw [LinearMap.BilinForm.finrank_orthogonal binaryDotForm_nondegenerate, hW]
     norm_num [V4]
   let H : Plane4 := ⟨binaryDotForm.orthogonal W, hHfin⟩
   have hvAnn : v.1 ∈ planeAnnihilator H := by
@@ -305,8 +308,7 @@ def lineAnnihilator (L : Line4) : Submodule (ZMod 2) V4 :=
 theorem lineAnnihilator_finrank (L : Line4) :
     Module.finrank (ZMod 2) (lineAnnihilator L) = 2 := by
   unfold lineAnnihilator
-  rw [LinearMap.BilinForm.finrank_orthogonal binaryDotForm_nondegenerate
-    binaryDotForm_isRefl, L.2]
+  rw [LinearMap.BilinForm.finrank_orthogonal binaryDotForm_nondegenerate, L.2]
   norm_num [V4]
 
 noncomputable def lineAnnihilatorBasis (L : Line4) :

@@ -118,8 +118,10 @@ def globalCovectorKernel
     intro a x hx W haxW
     by_cases ha : a = 0
     · subst a
-      simpa only [zero_smul] using
-        (map_zero (canonicalCovectorFunctional K data W))
+      rw [show (⟨0 • x, haxW⟩ : W.1) = 0 by
+        apply Subtype.ext
+        simp]
+      exact map_zero _
     · have hxW : x ∈ W.1 := by
         have := W.1.smul_mem a⁻¹ haxW
         simpa [inv_smul_smul₀ ha] using this
@@ -155,7 +157,7 @@ theorem globalCovectorKernel_ne_top_of_marker
     globalCovectorKernel K data h2n hnM hcompat ≠ ⊤ := by
   obtain ⟨x, hx⟩ : ∃ x : W.1, s.rep x ≠ 0 := by
     by_contra hall
-    push_neg at hall
+    push Not at hall
     apply s.rep_nonzero
     ext x
     exact hall x
@@ -181,7 +183,7 @@ theorem globalCovectorKernel_codimension_one
   change Module.finrank K H + 1 = Module.finrank K M
   obtain ⟨x₀, hx₀⟩ : ∃ x : W₀.1, s₀.rep x ≠ 0 := by
     by_contra hall
-    push_neg at hall
+    push Not at hall
     apply s₀.rep_nonzero
     ext x
     exact hall x

@@ -39,6 +39,7 @@ def TwoExternalLinesThroughPointPrinciple : Prop :=
       (∃ r : Point K V, memSubspace K V r M.1 ∧
         ¬memSubspace K V r S)
 
+omit [Finite K] in
 /-- In ambient dimension at least three, a codimension-one subspace has two
 distinct escaping lines through each of its projective points. -/
 theorem twoExternalLinesThroughPointPrinciple
@@ -50,10 +51,9 @@ theorem twoExternalLinesThroughPointPrinciple
     apply lt_of_le_of_ne hpS
     intro heq
     have hdim := congrArg (fun T : Submodule K V => Module.finrank K T) heq
-    dsimp only at hdim
     rw [p.finrank_submodule] at hdim
     omega
-  obtain ⟨x, hxS, hxp⟩ := SetLike.exists_of_lt hpSlt
+  obtain ⟨x, hxS, hxp⟩ := IsConcreteLE.exists_of_lt hpSlt
   have hx0 : x ≠ 0 := by
     intro hx
     subst x
@@ -237,6 +237,7 @@ theorem oneCount_le_one [Fintype (Point K V)]
   <;> rw [D.oneCount_eq, hc]
   <;> omega
 
+omit [Finite K] in
 /-- Hence globally there cannot be two distinct coefficients equal to `1`. -/
 theorem atMostOne_one [Fintype (Point K V)]
     (hK : 2 ≤ Nat.card K) (c : Point K V → ℚ)
@@ -305,6 +306,7 @@ theorem exists_one_on_line_of_two_negative [Fintype (Point K V)]
   rw [D.oneCount_eq]
   exact honePos
 
+omit [Finite K] in
 /-- The complete global placement theorem in the proper-hyperplane case. -/
 theorem hyperplane_locus_coefficient_classification
     [FiniteDimensional K V] [Fintype (Point K V)]
@@ -424,6 +426,7 @@ theorem hyperplane_locus_coefficient_classification
     · exact hpinv
     · exact False.elim (hnoOne p hpone)
 
+omit [Finite K] in
 /-- Unconditional form of the proper-hyperplane coefficient classification
 in ambient dimension at least three. -/
 theorem hyperplane_locus_coefficient_classification_unconditional

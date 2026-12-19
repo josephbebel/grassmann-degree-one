@@ -29,13 +29,13 @@ def constrainedCovectorGraph
     SimpleGraph (Grassmannian K M n) where
   Adj W W' := GrassmannGraph.Adjacent K M W W' ∧
     ¬ZeroCovectorOverlap K data W W'
-  symm := by
+  symm := ⟨by
     intro W W' h
-    exact ⟨GrassmannGraph.adjacent_symm K M h.1,
-      fun hz => h.2 ((zeroCovectorOverlap_symm K data W W').2 hz)⟩
-  loopless := by
+    exact ⟨(GrassmannGraph.adjacent_symm K M).symm W W' h.1,
+      fun hz => h.2 ((zeroCovectorOverlap_symm K data W W').2 hz)⟩⟩
+  loopless := ⟨by
     intro W h
-    exact h.1.1 rfl
+    exact h.1.1 rfl⟩
 
 /-- One scale per container, constrained only along nonzero-overlap edges. -/
 structure ConstrainedCanonicalCovectorScaleNormalization

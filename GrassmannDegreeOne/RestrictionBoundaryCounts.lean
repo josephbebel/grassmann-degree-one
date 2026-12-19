@@ -27,11 +27,13 @@ noncomputable def evaluationSupportCard {k : ℕ}
   Nat.card {W : Grassmannian 𝔽 V k //
     eval (𝔽 := 𝔽) (V := V) t W = 1}
 
+omit [Finite 𝔽] in
 @[simp]
 theorem evaluationSupportCard_zero {k : ℕ} :
     evaluationSupportCard 𝔽 V (.zero : TrivialForm 𝔽 V k) = 0 := by
   simp [evaluationSupportCard, eval]
 
+omit [Finite 𝔽] in
 @[simp]
 theorem evaluationSupportCard_one {k : ℕ} :
     evaluationSupportCard 𝔽 V (.one : TrivialForm 𝔽 V k) =
@@ -59,7 +61,7 @@ noncomputable def expectedCodimensionOneSupportCard {k : ℕ}
 the geometric part of the argument: total hyperplanes are `[k+1]_q`, those
 through a point are `[k]_q`, one prescribed covector kernel contributes one,
 and nonincidence makes the point and singleton supports disjoint. -/
-def CodimensionOneExactSupportCounts (universeWitness : Type uᵥ)
+def CodimensionOneExactSupportCounts (_universeWitness : Type uᵥ)
     (k : ℕ) : Prop :=
   ∀ (M : Type uᵥ) [AddCommGroup M] [Module 𝔽 M] [FiniteDimensional 𝔽 M],
     Module.finrank 𝔽 M = k + 1 →
@@ -69,7 +71,7 @@ def CodimensionOneExactSupportCounts (universeWitness : Type uᵥ)
 
 /-- Pure arithmetic remainder: the four positive entries and four negative
 entries in `expectedCodimensionOneSupportCard` are disjoint. -/
-def CodimensionOneSupportArithmetic (universeWitness : Type uᵥ)
+def CodimensionOneSupportArithmetic (_universeWitness : Type uᵥ)
     (k : ℕ) : Prop :=
   ∀ (M : Type uᵥ) [AddCommGroup M] [Module 𝔽 M],
     ∀ t s : TrivialForm 𝔽 M k,
@@ -77,6 +79,7 @@ def CodimensionOneSupportArithmetic (universeWitness : Type uᵥ)
         expectedCodimensionOneSupportCard 𝔽 M t ≠
           expectedCodimensionOneSupportCard 𝔽 M s
 
+omit [AddCommGroup V] [Module 𝔽 V] in
 /-- Exact support counts plus their elementary numerical separation prove the
 finite support-cardinality boundary lemma. -/
 theorem codimensionOneSupportCardinalitySeparated_of_exactCounts
@@ -89,6 +92,7 @@ theorem codimensionOneSupportCardinalitySeparated_of_exactCounts
   rw [hcounts M hdim t, hcounts M hdim s]
   exact harith M t s hpol
 
+omit [Field 𝔽] [Finite 𝔽] in
 /-- The geometric-series identity behind the notation `Q=T-A`. -/
 theorem projectivePointNumber_succ (k : ℕ) :
     projectivePointNumber 𝔽 (k + 1) =
@@ -109,7 +113,8 @@ theorem projectivePointNumber_lt_pow (k : ℕ) (hk : 0 < k) :
   | succ k ih =>
       by_cases hk0 : k = 0
       · subst k
-        simpa [projectivePointNumber, Finset.sum_range_succ] using hq
+        have hq' : 1 < Nat.card 𝔽 := by omega
+        simpa [projectivePointNumber, Finset.sum_range_succ] using hq'
       · have hkpos : 0 < k := Nat.pos_of_ne_zero hk0
         have hlt := ih hkpos
         rw [projectivePointNumber_succ, pow_succ]
@@ -123,6 +128,7 @@ theorem projectivePointNumber_lt_pow (k : ℕ) (hk : 0 < k) :
             _ ≤ Nat.card 𝔽 ^ k * Nat.card 𝔽 := hmul
         omega
 
+omit [Field 𝔽] [Finite 𝔽] in
 /-- Over a field with at least three elements, twice the projective point
 number is bounded by the corresponding affine power. -/
 theorem two_mul_projectivePointNumber_le_pow (k : ℕ) (hk : 0 < k)
@@ -152,6 +158,7 @@ theorem two_mul_projectivePointNumber_le_pow (k : ℕ) (hk : 0 < k)
           _ ≤ Nat.card 𝔽 * Nat.card 𝔽 ^ k := hthree
           _ = Nat.card 𝔽 ^ k * Nat.card 𝔽 := Nat.mul_comm _ _
 
+omit [Field 𝔽] [Finite 𝔽] in
 /-- For a two-element field, `[k]_2 + 1 = 2^k`. -/
 theorem projectivePointNumber_add_one_eq_pow_of_card_eq_two
     (k : ℕ) (hq2 : Nat.card 𝔽 = 2) :
@@ -219,6 +226,7 @@ theorem codimensionOneSupportArithmetic (universeWitness : Type uᵥ)
     simp [polarity, expectedCodimensionOneSupportCard, hT, A, Q, hgap'] at hpol ⊢ <;>
     omega
 
+omit [AddCommGroup V] [Module 𝔽 V] in
 /-- Therefore the exact finite-projective support counts alone imply the
 support-cardinality separation required by Step 3. -/
 theorem codimensionOneSupportCardinalitySeparated_of_exactCounts_of_two_le
@@ -228,6 +236,7 @@ theorem codimensionOneSupportCardinalitySeparated_of_exactCounts_of_two_le
   codimensionOneSupportCardinalitySeparated_of_exactCounts 𝔽 V hcounts
     (codimensionOneSupportArithmetic 𝔽 V h2k)
 
+omit [AddCommGroup V] [Module 𝔽 V] in
 /-- It is enough to establish the exact constructor counts and the elementary
 support arithmetic to obtain polarity uniqueness on every `(k+1)`-space. -/
 theorem codimensionOnePolarityUnique_of_exactSupportCounts
@@ -239,6 +248,7 @@ theorem codimensionOnePolarityUnique_of_exactSupportCounts
     (codimensionOneSupportCardinalitySeparated_of_exactCounts
       𝔽 V hcounts harith)
 
+omit [AddCommGroup V] [Module 𝔽 V] in
 /-- Boundary polarity uniqueness from the exact incidence counts, with the
 sharp numerical hypothesis `2 ≤ k`. -/
 theorem codimensionOnePolarityUnique_of_exactSupportCounts_of_two_le

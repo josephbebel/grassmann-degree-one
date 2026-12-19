@@ -1,6 +1,8 @@
 import GrassmannDegreeOne.GeneralPlaneQuantization
 import GrassmannDegreeOne.GrassmannConnectivity
 
+set_option linter.style.haveILetI false
+
 /-!
 # The finite projective-plane design laws
 
@@ -29,6 +31,7 @@ private theorem sum_prop_indicator_eq_card_subtype
   norm_cast
   simp [Fintype.card_subtype]
 
+omit [Finite K] in
 /-- Distinct projective points represent disjoint one-dimensional
 submodules. -/
 theorem pointSubmodule_disjoint (p q : Point K U) (hpq : p ≠ q) :
@@ -55,6 +58,7 @@ theorem pointSubmodule_disjoint (p q : Point K U) (hpq : p ≠ q) :
   apply hpq
   exact Projectivization.submodule_injective (hrpEq.symm.trans hrqEq)
 
+omit [Finite K] in
 /-- The span of two distinct projective points has vector-space dimension
 two. -/
 theorem pairSpan_finrank (p q : Point K U) (hpq : p ≠ q) :
@@ -70,14 +74,17 @@ noncomputable def pairLine (p q : Point K U) (hpq : p ≠ q) :
     Grassmannian K U 2 :=
   ⟨p.submodule ⊔ q.submodule, pairSpan_finrank K U p q hpq⟩
 
+omit [Finite K] in
 theorem left_mem_pairLine (p q : Point K U) (hpq : p ≠ q) :
     memSubspace K U p (pairLine K U p q hpq).1 :=
   le_sup_left
 
+omit [Finite K] in
 theorem right_mem_pairLine (p q : Point K U) (hpq : p ≠ q) :
     memSubspace K U q (pairLine K U p q hpq).1 :=
   le_sup_right
 
+omit [Finite K] in
 /-- A line containing two distinct points is their span. -/
 theorem pairLine_unique (p q : Point K U) (hpq : p ≠ q)
     (L : Grassmannian K U 2)
@@ -93,6 +100,7 @@ theorem pairLine_unique (p q : Point K U) (hpq : p ≠ q)
       Module.finrank K L.1
     rw [pairSpan_finrank K U p q hpq, L.2]
 
+omit [Finite K] in
 /-- Two distinct points lie on exactly one projective line, in the numerical
 form used by the inverse-incidence calculation. -/
 theorem lineThroughPair
@@ -111,6 +119,7 @@ theorem lineThroughPair
       · simp [planeIncidenceValue, hqL]
     · simp [planeIncidenceValue, hpL]
 
+omit [Finite K] in
 /-- Distinct projective lines in a three-dimensional vector space have a
 one-dimensional intersection. -/
 theorem lineInf_finrank (hdim : Module.finrank K U = 3)
@@ -140,6 +149,7 @@ noncomputable def lineIntersectionPoint
     (L M : Grassmannian K U 2) (hLM : L ≠ M) : Point K U :=
   Projectivization.mk'' (L.1 ⊓ M.1) (lineInf_finrank K U hdim L M hLM)
 
+omit [Finite K] in
 theorem lineIntersectionPoint_mem_left
     (hdim : Module.finrank K U = 3)
     (L M : Grassmannian K U 2) (hLM : L ≠ M) :
@@ -148,6 +158,7 @@ theorem lineIntersectionPoint_mem_left
   rw [Projectivization.submodule_mk'']
   exact inf_le_left
 
+omit [Finite K] in
 theorem lineIntersectionPoint_mem_right
     (hdim : Module.finrank K U = 3)
     (L M : Grassmannian K U 2) (hLM : L ≠ M) :
@@ -156,6 +167,7 @@ theorem lineIntersectionPoint_mem_right
   rw [Projectivization.submodule_mk'']
   exact inf_le_right
 
+omit [Finite K] in
 /-- A projective point on both of two distinct lines is their intersection
 point. -/
 theorem lineIntersectionPoint_unique
@@ -178,6 +190,7 @@ theorem lineIntersectionPoint_unique
   · exact le_inf hpL hpM
   · rw [p.finrank_submodule, lineInf_finrank K U hdim L M hLM]
 
+omit [Finite K] in
 /-- Two distinct projective lines meet in exactly one projective point, in
 the numerical form used by the inverse-incidence calculation. -/
 theorem pointOnPair

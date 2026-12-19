@@ -2,6 +2,8 @@ import GrassmannDegreeOne.GrassmannLinearEquivTransport
 import GrassmannDegreeOne.MainReduction
 import GrassmannDegreeOne.RestrictionMarkerCoherence
 
+set_option linter.style.haveILetI false
+
 /-!
 # From local restriction data to coordinate Step 3
 
@@ -44,7 +46,7 @@ It asks that a coherent family whose local forms all have the same polarity
 is obtained by restricting one ambient trivial form.  The conclusion is
 exactly the hypothesis consumed by
 `CoherentLocalClassification.isTrivial_of_ambientReconstruction`. -/
-def AmbientMarkerGluingLaw (universeWitness : Type uV) : Prop :=
+def AmbientMarkerGluingLaw (_universeWitness : Type uV) : Prop :=
   ∀ (M : Type uV) [AddCommGroup M] [Module K M] [FiniteDimensional K M],
     ∀ {k n : ℕ} {f : Grassmannian K M k → ℝ}
       (data : CoherentLocalClassification (n := n) K M f),
@@ -142,7 +144,7 @@ theorem coordinateRestrictionStep3_of_markerGluing
     exact (LinearEquivTransport.isDOT_iff K e b).mpr hsource'
   have hnV : a + b ≤ Module.finrank K V' := by
     rw [show Module.finrank K V' = a' + b by
-      simpa [V'] using (Module.finrank_fin_fun K (n := a' + b))]
+      simp [V']]
     omega
   have htarget : IsDOT K V' b := by
     intro f hbool hdegree

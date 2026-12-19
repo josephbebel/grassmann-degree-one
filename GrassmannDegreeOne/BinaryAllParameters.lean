@@ -55,7 +55,7 @@ theorem planeCovectorFunctional_ne_zero (H : Plane4) :
     planeCovectorFunctional H ≠ 0 := by
   intro hzero
   apply planeNormal_ne_zero H
-  apply binaryDotForm_nondegenerate
+  apply binaryDotForm_nondegenerate.1
   intro x
   have hx := congrArg (fun φ : Module.Dual FanoField V4 ↦ φ x) hzero
   simpa [planeCovectorFunctional] using hx
@@ -109,14 +109,14 @@ theorem binaryIsTrivial_implies_generalIsTrivial {f : Line4 → ℝ}
     GrassmannDegreeOne.IsTrivial FanoField V4 f := by
   rcases hf with hzero | hone | hpoint | hplane | hcombined
   · refine ⟨TrivialForm.zero, ?_⟩
-    simpa [TrivialForm.eval] using hzero
+    exact hzero
   · refine ⟨TrivialForm.one, ?_⟩
-    simpa [TrivialForm.eval] using hone
+    exact hone
   · obtain ⟨p, hp | hp⟩ := hpoint
     · refine ⟨TrivialForm.point p, ?_⟩
       simpa [TrivialForm.eval] using hp
     · refine ⟨TrivialForm.pointComplement p, ?_⟩
-      simpa [TrivialForm.eval] using hp
+      exact hp
   · obtain ⟨H, hH | hH⟩ := hplane
     · refine ⟨TrivialForm.hyperplane (planeCovector H), ?_⟩
       rw [hH]

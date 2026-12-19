@@ -30,7 +30,7 @@ def CovectorOverlapRatio
 def NonzeroCovectorOverlap
     (data : CoherentLocalClassification (n := n) K M f)
     (W W' : Grassmannian K M n) : Prop :=
-  ∃ (x : M) (hxW : x ∈ W.1) (hxW' : x ∈ W'.1),
+    ∃ (x : M) (_hxW : x ∈ W.1) (hxW' : x ∈ W'.1),
     canonicalCovectorFunctional K data W' ⟨x, hxW'⟩ ≠ 0
 
 /-- Pairwise input supplied by common-intersection marker uniqueness: an
@@ -90,10 +90,10 @@ theorem canonicalCovectorEdgeRatios_reverse
     (hWW' : GrassmannGraph.Adjacent K M W W')
     (hnonzero : NonzeroCovectorOverlap K data W W') :
     (canonicalCovectorEdgeRatios K data hcompat).ratio
-        (GrassmannGraph.adjacent_symm K M hWW') =
+        ((GrassmannGraph.adjacent_symm K M).symm W W' hWW') =
       ((canonicalCovectorEdgeRatios K data hcompat).ratio hWW')⁻¹ := by
   let a := (canonicalCovectorEdgeRatios K data hcompat).ratio hWW'
-  let hrev := GrassmannGraph.adjacent_symm K M hWW'
+  let hrev := (GrassmannGraph.adjacent_symm K M).symm W W' hWW'
   let b := (canonicalCovectorEdgeRatios K data hcompat).ratio hrev
   obtain ⟨x, hxW, hxW', hy⟩ := hnonzero
   have hab := canonicalCovectorEdgeRatios_overlap K data hcompat hWW' x hxW hxW'

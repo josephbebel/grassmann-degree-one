@@ -55,7 +55,7 @@ theorem container_uniform_of_cover_noMixed {k : ℕ}
   · exact Or.inl hplus
   · right
     rw [GeometricTypePropagation.ContainerAll] at hplus ⊢
-    push_neg at hplus
+    push Not at hplus
     obtain ⟨p, hpW, hpNotPlus⟩ := hplus
     have hpMinus : CMinus (c p) := (hcover p).resolve_left hpNotPlus
     intro q hqW

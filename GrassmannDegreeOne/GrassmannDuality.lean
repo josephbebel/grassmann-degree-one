@@ -72,7 +72,7 @@ theorem dual_pointIndicator_eq_hyperplaneIndicator
   classical
   simp only [pointIndicator, hyperplaneIndicator,
     annihilatorGrassmannianEquiv_apply]
-  rw [if_congr (covector_mem_dualAnnihilator_iff K V r W.1) rfl rfl]
+  exact if_congr (covector_mem_dualAnnihilator_iff K V r (W.1)) rfl rfl
 
 /-- Pull a function across an equivalence of Grassmannians. -/
 def transportGrassmannFunction {M N : Type*}
@@ -219,7 +219,7 @@ theorem hyperplaneCoordinateLaw_of_designCounts
             counts.outsideCount⁻¹ *
               (counts.outsideCount *
                 (1 - hyperplaneIndicator K V r W)) := by
-        field_simp [counts.pointCount_ne_zero, counts.outsideCount_ne_zero] <;>
+        field_simp [counts.pointCount_ne_zero, counts.outsideCount_ne_zero] ;
           ring
       _ = counts.pointCount⁻¹ *
             (∑ p : Point K V, pointIndicator K V p W) -
@@ -234,8 +234,10 @@ theorem hyperplaneCoordinateLaw_of_designCounts
         rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
         apply Finset.sum_congr rfl
         intro p _
-        by_cases hpr : ¬Incident K V p r <;>
-          simp [pointOutsideHyperplaneTerm, hpr] <;> ring
+        by_cases hpr : ¬Incident K V p r
+        · simp [pointOutsideHyperplaneTerm, hpr]
+          ring
+        · simp [pointOutsideHyperplaneTerm, hpr]
 
 /-- Coordinatewise span containment in both directions extends to arbitrary
 finite linear combinations. -/
@@ -369,9 +371,14 @@ theorem evaluationProjectiveEquiv_submodule [FiniteDimensional K V]
       p.submodule.map (Module.Dual.eval K V) := by
   induction p using Projectivization.ind with
   | h v hv =>
-      simp [evaluationProjectiveEquiv, projectivizationLinearEquiv,
-        Projectivization.map_mk, Projectivization.submodule_mk,
-        Submodule.map_span]
+      change
+        (Projectivization.map (Module.evalEquiv K V).toLinearMap
+          (Module.evalEquiv K V).injective (Projectivization.mk K v hv)).submodule =
+          (Projectivization.mk K v hv).submodule.map (Module.Dual.eval K V)
+      rw [Projectivization.map_mk, Projectivization.submodule_mk]
+      change K ∙ (Module.Dual.eval K V) v =
+        (Projectivization.mk K v hv).submodule.map (Module.Dual.eval K V)
+      simp [Projectivization.submodule_mk, Submodule.map_span]
 
 /-- The elementary double-dual identity needed by trivial-form transport. -/
 theorem doubleDualGeometryLaw [FiniteDimensional K V] :

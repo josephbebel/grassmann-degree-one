@@ -199,7 +199,7 @@ noncomputable def compatibleCanonicalCovectorRepresentatives_of_normalization
 /-- The remaining covector Step-3 input, stated without the false arbitrary
 ambient-extension edge law: intrinsic optional covector markers have exact
 compatible functional representatives. -/
-def CovectorBearingMarkerGluingLaw (universeWitness : Type uM) : Prop :=
+def CovectorBearingMarkerGluingLaw (_universeWitness : Type uM) : Prop :=
   ∀ (M : Type uM) [AddCommGroup M] [Module K M] [FiniteDimensional K M],
     ∀ {k n : ℕ} {f : Grassmannian K M k → ℝ}
       (data : CoherentLocalClassification (n := n) K M f),

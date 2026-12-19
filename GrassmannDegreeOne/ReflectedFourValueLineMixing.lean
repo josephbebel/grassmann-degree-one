@@ -80,7 +80,7 @@ theorem line_uniform_of_reflectedCoset
       have hsEmpty : s = ∅ := by
         apply Finset.card_eq_zero.mp
         exact (show s.card = minusCount K V c L by rfl).trans hzero
-      simpa [hsEmpty] using hpMem
+      simp [hsEmpty] at hpMem
   · right
     have hsUniv : s = Finset.univ := by
       apply Finset.eq_of_subset_of_card_le (Finset.filter_subset _ _)

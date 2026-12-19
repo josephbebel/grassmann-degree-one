@@ -1,6 +1,8 @@
 import GrassmannDegreeOne.GrassmannDuality
 import GrassmannDegreeOne.RestrictionTables
 
+set_option linter.style.haveILetI false
+
 /-!
 # Projective design counts for hyperplane coordinates
 
@@ -56,6 +58,7 @@ noncomputable def restrictedCovector {k : ℕ}
     (W : Grassmannian K V k) (r : Covector K V) : Module.Dual K W.1 :=
   r.rep.comp W.1.subtype
 
+omit [Finite K] in
 private theorem includePoint_incident_iff_mem_restrictedKernel {k : ℕ}
     (W : Grassmannian K V k) (r : Covector K V) (p : Point K W.1) :
     Incident K V (Restriction.includePoint W.1 p) r ↔
@@ -69,6 +72,7 @@ private theorem includePoint_incident_iff_mem_restrictedKernel {k : ℕ}
         RestrictionTable.mem_span_dualCoannihilator_iff, LinearMap.mem_ker]
       rfl
 
+omit [Finite K] in
 private theorem restrictedCovector_ne_zero_of_not_le {k : ℕ}
     (W : Grassmannian K V k) (r : Covector K V)
     (hWr : ¬W.1 ≤ r.submodule.dualCoannihilator) :

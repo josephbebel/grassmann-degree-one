@@ -162,7 +162,7 @@ theorem layeredStatement (κ : Type*) [Finite κ] :
       refine ⟨v, layerColor, ?_, ?_⟩
       · have htail : LinearIndependent 𝔽 (fun i => E (u i)) :=
           hu.1.map' E (LinearMap.ker_eq_bot.mpr hE)
-        apply htail.fin_cons
+        apply htail.finCons
         intro hhead
         have hspan_le :
             Submodule.span 𝔽 (Set.range fun i => E (u i)) ≤

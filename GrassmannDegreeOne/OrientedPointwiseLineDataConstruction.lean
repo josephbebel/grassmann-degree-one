@@ -94,7 +94,8 @@ noncomputable def pointwiseCertificates_of_CPlus
   classical
   let q := Nat.card K
   have hq : 2 ≤ q := hK
-  have hq0 : (q : ℚ) ≠ 0 := by positivity
+  have hq0 : (q : ℚ) ≠ 0 := by
+    exact_mod_cast (show q ≠ 0 by omega)
   have hqcast : (2 : ℚ) ≤ q := by exact_mod_cast hq
   have hsub : ((q - 1 : ℕ) : ℚ) = (q : ℚ) - 1 := by
     rw [Nat.cast_sub (by omega), Nat.cast_one]
@@ -194,8 +195,13 @@ noncomputable def pointwiseCertificates_of_CPlus
           zeroOneCount_eq := ?_ }
       negativeCount_eq := rfl, inverseCount_eq := rfl,
       oneCount_eq := rfl, zeroCount_eq := rfl }
-  dsimp [CPlusZeroOneLocus.zeroOneCount, CPlusZeroOneLocus.InZeroOne,
-    cc, d, fiberCount]
+  have hzeroOne :
+      CPlusZeroOneLocus.zeroOneCount K V c L =
+        (Finset.univ.filter fun p : ProjectiveLinePoint K V L =>
+          c p.1 = 0 ∨ c p.1 = 1).card := by
+    unfold CPlusZeroOneLocus.zeroOneCount
+    congr 1
+    exact Finset.filter_congr (fun _ _ => Iff.rfl)
   have hfilter :
       (Finset.univ.filter fun p : ProjectiveLinePoint K V L =>
         c p.1 = 0 ∨ c p.1 = 1) =
@@ -211,12 +217,8 @@ noncomputable def pointwiseCertificates_of_CPlus
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp1 hp0
     rw [hp0] at hp1
     norm_num at hp1
-  convert (congrArg Finset.card hfilter).trans
-      (Finset.card_union_of_disjoint hdisjoint) using 1
-  all_goals
-    congr 1
-    ext p
-    simp
+  exact hzeroOne.trans ((congrArg Finset.card hfilter).trans
+    (Finset.card_union_of_disjoint hdisjoint))
 
 /-- Boolean line sums are preserved, with zero and one interchanged, by the
 coefficient reflection belonging to Boolean complementation. -/
