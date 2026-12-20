@@ -13,8 +13,8 @@ coefficient isolation and restriction are split into small reusable modules.
 The root import is [`GrassmannDegreeOne.lean`](GrassmannDegreeOne.lean).
 
 This fork adapts [Yuval Filmus's formalization](https://github.com/YuvalFilmus/grassmann-degree-one)
-to Lean and mathlib 4.36.0 for use by [lean-pcp-ug](https://github.com/josephbebel/lean-pcp-ug).
-The `v4.36.0` tag identifies the compatible Lean toolchain.
+to Lean and mathlib 4.37.0 for use by [lean-pcp-ug](https://github.com/josephbebel/lean-pcp-ug).
+The `v4.37.0` tag identifies the compatible Lean toolchain.
 See [LICENSE](LICENSE) and [NOTICE](NOTICE) for the license and attribution.
 
 All labels and theorem numbers below refer to the current version of the

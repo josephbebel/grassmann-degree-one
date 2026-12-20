@@ -5,5 +5,5 @@ Licensed under the Apache License, Version 2.0 with permission from
 Yuval Filmus.
 
 This fork adapts the formalization at upstream commit
-39e1cad52229acd636a88ec992075fe27f99eb42 for Lean and mathlib 4.36.0.
+39e1cad52229acd636a88ec992075fe27f99eb42 for Lean and mathlib 4.37.0.
 Joseph Bebel maintains the compatibility changes.
